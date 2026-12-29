@@ -5,19 +5,15 @@ const param_province_shape_tex: StringName = &"province_shape_tex"
 const param_province_shape_subdivisions: StringName = &"province_shape_subdivisions"
 const param_province_colour_tex: StringName = &"province_colour_tex"
 const param_province_owner_tex: StringName = &"province_owner_tex"
+const param_coast_distance_tex: StringName = &"coast_distance_tex"
+const param_drawn_map: StringName = &"drawn_map"
 const param_draw_country_borders: StringName = &"draw_country_borders"
 const param_hover_index: StringName = &"hover_index"
 const param_selected_index: StringName = &"selected_index"
-const param_parchment_mix: StringName = &"parchment_mix"
 const param_terrain_tex: StringName = &"terrain_tex"
 const param_terrain_tile_factor: StringName = &"terrain_tile_factor"
-const param_stripe_tex: StringName = &"stripe_tex"
-const param_stripe_tile_factor: StringName = &"stripe_tile_factor"
-const param_overlay_tex: StringName = &"overlay_tex"
-const param_overlay_tile_factor: StringName = &"overlay_tile_factor"
 const param_colormap_land_tex: StringName = &"colormap_land_tex"
 const param_colormap_water_tex: StringName = &"colormap_water_tex"
-const param_colormap_overlay_tex: StringName = &"colormap_overlay_tex"
 
 
 func _set_shader_texture(
@@ -105,6 +101,15 @@ func set_up_shader(material: Material, add_cosmetic_textures: bool) -> Error:
 			push_error("Failed to set province owner shader texture!")
 			ret = FAILED
 
+		# Coast distance texture
+		if _set_shader_texture(
+			shader_material,
+			param_coast_distance_tex,
+			GameSingleton.get_coast_distance_texture(),
+		) != OK:
+			push_error("Failed to set coast distance shader texture!")
+			ret = FAILED
+
 		# Terrain texture
 		const pixels_per_terrain_tile: float = 16.0
 		if _set_shader_texture(
@@ -113,26 +118,6 @@ func set_up_shader(material: Material, add_cosmetic_textures: bool) -> Error:
 			param_terrain_tile_factor, pixels_per_terrain_tile
 		) != OK:
 			push_error("Failed to set terrain shader texture array!")
-			ret = FAILED
-
-		# Stripe texture
-		const pixels_per_stripe_tile: float = 8.0
-		if _set_shader_asset_texture(
-			shader_material,
-			param_stripe_tex, &"map/terrain/stripes.dds",
-			param_stripe_tile_factor, pixels_per_stripe_tile
-		) != OK:
-			push_error("Failed to set stripe shader texture!")
-			ret = FAILED
-
-		# Overlay texture
-		const pixels_per_overlay_tile: float = 512.0
-		if _set_shader_asset_texture(
-			shader_material,
-			param_overlay_tex, &"map/terrain/map_overlay_tile.dds",
-			param_overlay_tile_factor, pixels_per_overlay_tile
-		) != OK:
-			push_error("Failed to set overlay shader texture!")
 			ret = FAILED
 
 		# Land colormap
@@ -150,14 +135,6 @@ func set_up_shader(material: Material, add_cosmetic_textures: bool) -> Error:
 			&"map/terrain/colormap_water.dds",
 		) != OK:
 			push_error("Failed to set water colormap shader texture!")
-			ret = FAILED
-		# Overlay colormap
-		if _set_shader_asset_texture(
-			shader_material,
-			param_colormap_overlay_tex,
-			&"map/terrain/colormap_political.dds",
-		) != OK:
-			push_error("Failed to set overlay colormap shader texture!")
 			ret = FAILED
 
 	return ret
