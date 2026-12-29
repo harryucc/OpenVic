@@ -9,6 +9,7 @@ const _gui_file: String = "country_military"
 const TABLE_UNSORTED: int = 255
 const TABLE_COLUMN_KEYS: Array[StringName] = [&"COLUMN_0", &"COLUMN_1", &"COLUMN_2", &"COLUMN_3"]
 const TABLE_UNSORTABLE_KEY: StringName = &"UNSORTABLE" # Set to true for unsortable items (always go to the bottom of the list), otherwise defaults to false
+const UNIT_ID_KEY: StringName = &"unit_id" # Of units which are being recruited or built, also the key in their info
 const SORT_DESCENDING: int = 0
 const SORT_ASCENDING: int = 1
 
@@ -165,7 +166,7 @@ func _ready() -> void:
 
 		_build_army_button = GUINode.get_gui_icon_button_from_node(army_window.get_node(^"./build_new"))
 		if _build_army_button:
-			_build_army_button.pressed.connect(func() -> void: "BUILD ARMY")
+			_build_army_button.pressed.connect(_open_recruitment_window.bind(false))
 			_build_army_button.set_text("MILITARY_BUILD_ARMY")
 			_build_army_button.set_tooltip_string("MILITARY_BUILD_ARMY_TOOLTIP")
 
@@ -196,7 +197,7 @@ func _ready() -> void:
 
 		_build_navy_button = GUINode.get_gui_icon_button_from_node(navy_window.get_node(^"./build_new"))
 		if _build_navy_button:
-			_build_navy_button.pressed.connect(func() -> void: "BUILD NAVY")
+			_build_navy_button.pressed.connect(_open_recruitment_window.bind(true))
 			_build_navy_button.set_text("MILITARY_BUILD_NAVY")
 			_build_navy_button.set_tooltip_string("MILITARY_BUILD_NAVY_TOOLTIP")
 
@@ -213,6 +214,10 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_TRANSLATION_CHANGED:
 			_update_info()
+
+
+func _open_recruitment_window(is_navy: bool) -> void:
+	get_tree().call_group(&"recruitment_window", &"open", is_navy)
 
 
 func _on_update_active_nation_management_screen(active_screen: NationManagement.Screen) -> void:
@@ -244,6 +249,9 @@ func _update_unit_group_list(
 			var dig_in_icon: GUIIcon = GUINode.get_gui_icon_from_node(entry.get_node(^"./digin"))
 			if dig_in_icon:
 				dig_in_icon.hide()
+		var cancel_button: GUIIconButton = GUINode.get_gui_icon_button_from_node(entry.get_node(^"./military_cancel_unit"))
+		if cancel_button:
+			cancel_button.pressed.connect(func() -> void: RecruitmentSingleton.cancel(entry.get_meta(UNIT_ID_KEY, 0)))
 		listbox.add_child(entry)
 
 	const military_info_unit_group_leader_picture_key: StringName = &"unit_group_leader_picture"
@@ -382,6 +390,7 @@ func _update_unit_group_list(
 		var unit_tooltip: String = unit_dict.get(military_info_unit_tooltip_key, "")
 
 		entry_menu.set_meta(TABLE_UNSORTABLE_KEY, true)
+		entry_menu.set_meta(UNIT_ID_KEY, unit_dict.get(UNIT_ID_KEY, 0))
 
 		var unit_progress_bar: GUIProgressBar = GUINode.get_gui_progress_bar_from_node(entry_menu.get_node(^"./unit_progress"))
 		if unit_progress_bar:
@@ -417,8 +426,6 @@ func _update_unit_group_list(
 		var military_cancel_unit_button: GUIIconButton = GUINode.get_gui_icon_button_from_node(entry_menu.get_node(^"./military_cancel_unit"))
 		if military_cancel_unit_button:
 			military_cancel_unit_button.show()
-			# TODO - sort out repeat connections!!!
-			military_cancel_unit_button.pressed.connect(func() -> void: print("CANCELLED UNIT CONSTRUCTION"))
 		var organisation_progress_bar: GUIProgressBar = GUINode.get_gui_progress_bar_from_node(entry_menu.get_node(^"./morale_progress"))
 		if organisation_progress_bar:
 			organisation_progress_bar.hide()

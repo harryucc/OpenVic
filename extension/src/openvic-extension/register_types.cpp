@@ -34,6 +34,7 @@
 #include "openvic-extension/singletons/MenuSingleton.hpp"
 #include "openvic-extension/singletons/ModelSingleton.hpp"
 #include "openvic-extension/singletons/PlayerSingleton.hpp"
+#include "openvic-extension/singletons/RecruitmentSingleton.hpp"
 #include "openvic-extension/singletons/SoundSingleton.hpp"
 #include "openvic-extension/singletons/UnitSingleton.hpp"
 #include "openvic-extension/singletons/WarSingleton.hpp"
@@ -54,6 +55,7 @@ static SoundSingleton* _sound_singleton = nullptr;
 static PlayerSingleton* _player_singleton = nullptr;
 static UnitSingleton* _unit_singleton = nullptr;
 static WarSingleton* _war_singleton = nullptr;
+static RecruitmentSingleton* _recruitment_singleton = nullptr;
 
 void initialize_openvic_types(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
@@ -113,6 +115,10 @@ void initialize_openvic_types(ModuleInitializationLevel p_level) {
 	ClassDB::register_class<WarSingleton>();
 	_war_singleton = memnew(WarSingleton);
 	Engine::get_singleton()->register_singleton("WarSingleton", WarSingleton::get_singleton());
+
+	ClassDB::register_class<RecruitmentSingleton>();
+	_recruitment_singleton = memnew(RecruitmentSingleton);
+	Engine::get_singleton()->register_singleton("RecruitmentSingleton", RecruitmentSingleton::get_singleton());
 
 	ClassDB::register_class<MapMesh>();
 	ClassDB::register_abstract_class<GFXCorneredTileSupportingTexture>();
@@ -191,6 +197,9 @@ void uninitialize_openvic_types(ModuleInitializationLevel p_level) {
 
 	Engine::get_singleton()->unregister_singleton("WarSingleton");
 	memdelete(_war_singleton);
+
+	Engine::get_singleton()->unregister_singleton("RecruitmentSingleton");
+	memdelete(_recruitment_singleton);
 
 	unregister_core_types();
 }

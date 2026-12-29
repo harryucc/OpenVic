@@ -12,6 +12,7 @@
 #include <openvic-simulation/country/CountryInstance.hpp>
 #include <openvic-simulation/map/ProvinceInstance.hpp>
 #include <openvic-simulation/misc/GameAction.hpp>
+#include <openvic-simulation/population/Pop.hpp>
 
 #include "openvic-extension/classes/GUINode.hpp"
 #include "openvic-extension/core/Bind.hpp"
@@ -193,7 +194,15 @@ Dictionary UnitSingleton::get_group(int64_t group_id) const {
 	for (UnitInstance const& unit : group->get_units()) {
 		Dictionary unit_info;
 		unit_info[id_key] = static_cast<int64_t>(unit.unique_id);
-		unit_info[name_key] = convert_to<String>(unit.get_name());
+		String unit_name = convert_to<String>(unit.get_name());
+		// Recruited units have no name yet, so tell where a regiment comes from
+		if (unit_name.is_empty() && !is_navy) {
+			Pop const* pop = static_cast<RegimentInstance const&>(unit).get_pop();
+			if (pop != nullptr) {
+				unit_name = tr(GUINode::format_province_name(convert_to<String>(pop->get_location().get_identifier())));
+			}
+		}
+		unit_info[name_key] = unit_name;
 		unit_info[type_key] = tr(convert_to<String>(unit.unit_type.get_identifier()));
 		unit_info[organisation_key] = unit.get_max_organisation() > 0
 			? static_cast<real_t>(unit.get_organisation() / unit.get_max_organisation())

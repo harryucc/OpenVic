@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="RecruitmentSingleton" inherits="Object" api_type="extension" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="cancel" qualifiers="const">
+			<return type="void" />
+			<param index="0" name="recruitment_id" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_provinces" qualifiers="const">
+			<return type="Dictionary[]" />
+			<param index="0" name="is_navy" type="bool" />
+			<param index="1" name="unit_type" type="String" />
+			<description>
+			</description>
+		</method>
+		<method name="get_recruitments" qualifiers="const">
+			<return type="Dictionary[]" />
+			<param index="0" name="is_navy" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="get_unit_types" qualifiers="const">
+			<return type="Dictionary[]" />
+			<param index="0" name="is_navy" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="recruit" qualifiers="const">
+			<return type="void" />
+			<param index="0" name="is_navy" type="bool" />
+			<param index="1" name="unit_type" type="String" />
+			<param index="2" name="province_number" type="int" />
+			<param index="3" name="amount" type="int" />
+			<description>
+			</description>
+		</method>
+	</methods>
+</class>
