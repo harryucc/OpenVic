@@ -35,6 +35,7 @@ namespace OpenVic {
 	struct ModifierSum;
 	struct RuleSet;
 	struct LeaderInstance;
+	struct UnitRecruitment;
 	struct GUIScrollbar;
 
 	class MenuSingleton : public godot::Object {
@@ -332,7 +333,7 @@ namespace OpenVic {
 		godot::Dictionary make_leader_dict(LeaderInstance const& leader);
 		template<unit_branch_t Branch>
 		godot::Dictionary make_unit_group_dict(UnitInstanceGroupBranched<Branch> const& unit_group);
-		godot::Dictionary make_in_progress_unit_dict() const;
+		godot::Dictionary make_in_progress_unit_dict(UnitRecruitment const& recruitment) const;
 		godot::Dictionary get_military_menu_info();
 
 		/* BUDGET MENU */
