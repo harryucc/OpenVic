@@ -35,6 +35,7 @@
 #include "openvic-extension/singletons/ModelSingleton.hpp"
 #include "openvic-extension/singletons/PlayerSingleton.hpp"
 #include "openvic-extension/singletons/SoundSingleton.hpp"
+#include "openvic-extension/singletons/UnitSingleton.hpp"
 
 using namespace godot;
 using namespace OpenVic;
@@ -50,6 +51,7 @@ static ModelSingleton* _model_singleton = nullptr;
 static AssetManager* _asset_manager_singleton = nullptr;
 static SoundSingleton* _sound_singleton = nullptr;
 static PlayerSingleton* _player_singleton = nullptr;
+static UnitSingleton* _unit_singleton = nullptr;
 
 void initialize_openvic_types(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
@@ -101,6 +103,10 @@ void initialize_openvic_types(ModuleInitializationLevel p_level) {
 	ClassDB::register_class<PlayerSingleton>();
 	_player_singleton = memnew(PlayerSingleton);
 	Engine::get_singleton()->register_singleton("PlayerSingleton", PlayerSingleton::get_singleton());
+
+	ClassDB::register_class<UnitSingleton>();
+	_unit_singleton = memnew(UnitSingleton);
+	Engine::get_singleton()->register_singleton("UnitSingleton", UnitSingleton::get_singleton());
 
 	ClassDB::register_class<MapMesh>();
 	ClassDB::register_abstract_class<GFXCorneredTileSupportingTexture>();
@@ -173,6 +179,9 @@ void uninitialize_openvic_types(ModuleInitializationLevel p_level) {
 
 	Engine::get_singleton()->unregister_singleton("PlayerSingleton");
 	memdelete(_player_singleton);
+
+	Engine::get_singleton()->unregister_singleton("UnitSingleton");
+	memdelete(_unit_singleton);
 
 	unregister_core_types();
 }
