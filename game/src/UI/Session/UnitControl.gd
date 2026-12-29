@@ -210,7 +210,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _get_mouse_position() -> Vector2:
-	return get_viewport().get_mouse_position()
+	# The map gets this from input events, as the viewport's own mouse position can be off
+	return _map_view.get_mouse_position()
 
 
 func _order_move(append: bool) -> void:
@@ -271,7 +272,7 @@ func _get_visible_map_rect() -> Rect2:
 
 
 func _map_to_screen(map_position: Vector2) -> Vector2:
-	return _map_view._camera.unproject_position(_map_view._map_to_world_coords(map_position))
+	return _map_view.map_to_viewport_coords(map_position)
 
 
 func _draw() -> void:

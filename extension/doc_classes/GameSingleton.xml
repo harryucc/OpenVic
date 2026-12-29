@@ -27,6 +27,21 @@
 				Returns the current bookmark's starting map position as a normalized [Vector2] (so each component should be in the range [code]0.0[/code] to [code]1.0[/code]).
 			</description>
 		</method>
+		<method name="get_coast_distance_texture" qualifiers="const">
+			<return type="ImageTexture" />
+			<description>
+				Returns an [ImageTexture] of the map containing each pixel's distance to the nearest coast in pixels, positive in water and negative on land. Used for drawing coastlines.
+			</description>
+		</method>
+		<method name="get_country_names" qualifiers="const">
+			<return type="Dictionary[]" />
+			<description>
+				Returns where to write the names of countries on the map, based on the provinces they currently own. Each [Dictionary] contains:
+				- [code]"name"[/code] - The localised name of the country
+				- [code]"curve"[/code] - A [PackedVector2Array] of normalised map positions, along which the middle of the letters should be placed
+				- [code]"height"[/code] - The height of the letters as a fraction of the map's height
+			</description>
+		</method>
 		<method name="get_current_mapmode_index" qualifiers="const">
 			<return type="int" />
 			<description>
@@ -238,6 +253,11 @@
 			<param index="0" name="index" type="int" />
 			<description>
 				Signal emitted when the active mapmode changes, with the new mapmode's [param index] provided as a parameter.
+			</description>
+		</signal>
+		<signal name="province_owners_changed">
+			<description>
+				Signal emitted when any province has a different owner than before.
 			</description>
 		</signal>
 	</signals>
