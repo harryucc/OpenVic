@@ -76,6 +76,9 @@ int32_t MenuSingleton::get_population_menu_province_list_row_count() const {
 }
 
 TypedArray<Dictionary> MenuSingleton::get_population_menu_province_list_rows(int32_t start, int32_t count) const {
+	// This uses pops and provinces stored since the last update, so make sure they're not being changed
+	GameSingleton::get_singleton()->await_background_tick();
+
 	if (population_menu.province_list_entries.empty()) {
 		return {};
 	}
@@ -369,6 +372,9 @@ godot::Error MenuSingleton::population_menu_toggle_expanded(int32_t toggle_index
 }
 
 godot::Error MenuSingleton::_population_menu_update_pops() {
+	// This uses pops and provinces stored since the last update, so make sure they're not being changed
+	GameSingleton::get_singleton()->await_background_tick();
+
 	for (auto [pop_type, filter] : mutable_iterator(population_menu.pop_filters)) {
 		filter.count = 0;
 		filter.promotion_demotion_change = 0;
@@ -395,6 +401,9 @@ godot::Error MenuSingleton::_population_menu_update_pops() {
 }
 
 godot::Error MenuSingleton::_population_menu_update_filtered_pops() {
+	// This uses pops and provinces stored since the last update, so make sure they're not being changed
+	GameSingleton::get_singleton()->await_background_tick();
+
 	population_menu.filtered_pops.clear();
 
 	fixed_point_t workforce_distribution_running_total = 0;
@@ -643,6 +652,9 @@ MenuSingleton::sort_func_t MenuSingleton::_get_population_menu_sort_func(PopSort
 }
 
 godot::Error MenuSingleton::_population_menu_sort_pops() {
+	// This uses pops and provinces stored since the last update, so make sure they're not being changed
+	GameSingleton::get_singleton()->await_background_tick();
+
 	if (population_menu.sort_key != SORT_NONE) {
 		if (population_menu.pop_type_sort_cache.get_keys().empty() || population_menu.culture_sort_cache.empty() ||
 		    population_menu.religion_sort_cache.empty() || population_menu.province_sort_cache.get_keys().empty() ||
@@ -848,6 +860,9 @@ GFXPieChartTexture::godot_pie_chart_data_t MenuSingleton::generate_population_me
 }
 
 TypedArray<Dictionary> MenuSingleton::get_population_menu_pop_rows(int32_t start, int32_t count) const {
+	// This uses pops and provinces stored since the last update, so make sure they're not being changed
+	GameSingleton::get_singleton()->await_background_tick();
+
 	if (population_menu.filtered_pops.empty()) {
 		return {};
 	}

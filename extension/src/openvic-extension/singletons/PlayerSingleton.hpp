@@ -33,12 +33,9 @@ namespace OpenVic {
 		void reset_player_singleton();
 
 		// Player country
-		[[nodiscard]] constexpr CountryInstance* get_player_country() {
-			return player_country;
-		}
-		[[nodiscard]] constexpr CountryInstance const* get_player_country() const {
-			return player_country;
-		}
+		// These wait for any background tick, so the country is safe to use until the next frame
+		[[nodiscard]] CountryInstance* get_player_country();
+		[[nodiscard]] CountryInstance const* get_player_country() const;
 		void set_player_country(CountryInstance* new_player_country);
 		void set_player_country_by_province_number(int32_t province_number);
 		godot::Vector2 get_player_country_capital_position() const;
