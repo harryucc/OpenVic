@@ -59,4 +59,6 @@ func _on_map_view_province_clicked(province_number: int) -> void:
 func _on_map_view_province_right_clicked(province_number: int) -> void:
 	# TODO - open diplomacy screen on province owner or viewed country if province has no owner
 	#Events.NationManagementScreens.open_nation_management_screen(NationManagement.Screen.DIPLOMACY)
-	PlayerSingleton.set_player_country_by_province_number(province_number)
+	# A plain right click gives orders to armies, see UnitControl
+	if Input.is_key_pressed(KEY_CTRL):
+		PlayerSingleton.set_player_country_by_province_number(province_number)

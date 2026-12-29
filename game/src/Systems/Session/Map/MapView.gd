@@ -23,7 +23,6 @@ const _action_zoom_out: StringName = &"map_zoom_out"
 const _action_drag: StringName = &"map_drag"
 const _action_click: StringName = &"map_click"
 const _action_right_click: StringName = &"map_right_click"
-const _action_select_add: StringName = &"select_add"
 
 @export var _camera: Camera3D
 @export var _cardinal_move_speed: float = 2.5
@@ -276,56 +275,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				_action_south
 			) * _cardinal_move_speed
 
-	elif event.is_action_pressed(_action_select_add):
-		if _mouse_over_viewport:
-			if _map_mesh.is_valid_uv_coord(_mouse_pos_map):
-				var province_number: int = GameSingleton.get_province_number_from_uv_coords(_mouse_pos_map)
-				PlayerSingleton.set_selected_province_by_number(province_number)
-				# TODO: Proper unit selection logic should replace this temporary behaviour
-				var port_province_number: int = MapItemSingleton.get_clicked_port_province_number(_mouse_pos_map)
-				if port_province_number != 0:
-					var port_pos: Vector2 = MapItemSingleton.get_port_position_by_province_number(port_province_number)
-					selectionMarkers.toggle_id_selected(
-						5000 + port_province_number,
-						_map_to_world_coords(port_pos),
-					)
-				else:
-					var unit_position: Vector2 = MapItemSingleton.get_unit_position_by_province_number(province_number)
-					selectionMarkers.toggle_id_selected(
-						province_number,
-						_map_to_world_coords(unit_position),
-					)
-
 	elif event.is_action_pressed(_action_click):
 		if _mouse_over_viewport:
 			# Check if the mouse is outside of bounds
 			if _map_mesh.is_valid_uv_coord(_mouse_pos_map):
 				province_clicked.emit(GameSingleton.get_province_number_from_uv_coords(_mouse_pos_map))
-				selectionMarkers.clear_selection_markers()
 			else:
 				print("Clicked outside the map!")
 	elif event.is_action_pressed(_action_right_click):
 		if _mouse_over_viewport:
 			if _map_mesh.is_valid_uv_coord(_mouse_pos_map):
-				var province_number: int = GameSingleton.get_province_number_from_uv_coords(_mouse_pos_map)
-				province_right_clicked.emit(province_number)
-				var port_province_number: int = MapItemSingleton.get_clicked_port_province_number(_mouse_pos_map)
-				if port_province_number != 0:
-					var port_pos: Vector2 = MapItemSingleton.get_port_position_by_province_number(port_province_number)
-					validMoveMarkers.add_move_marker(
-						_map_to_world_coords(port_pos),
-						randi_range(0, 1),
-					)
-				else:
-					var unit_position: Vector2 = MapItemSingleton.get_unit_position_by_province_number(province_number)
-					validMoveMarkers.add_move_marker(
-						_map_to_world_coords(unit_position),
-						randi_range(0, 1),
-					)
-				# TODO - open diplomacy screen on province owner or viewed country if province has
-				# no owner
-				#Events.NationManagementScreens.open_nation_management_screen(NationManagement.Screen.DIPLOMACY)
-				PlayerSingleton.set_player_country_by_province_number(province_number)
+				province_right_clicked.emit(GameSingleton.get_province_number_from_uv_coords(_mouse_pos_map))
 			else:
 				print("Right-clicked outside the map!")
 	elif event.is_action_pressed(_action_drag):

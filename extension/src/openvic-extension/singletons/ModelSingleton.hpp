@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <span>
+#include <vector>
 
 #include <godot_cpp/classes/object.hpp>
 
@@ -12,6 +13,8 @@
 
 namespace OpenVic {
 	struct BuildingInstance;
+	struct CountryInstance;
+	struct ProvinceInstance;
 
 	class ModelSingleton : public godot::Object {
 		GDCLASS(ModelSingleton, godot::Object)
@@ -42,6 +45,22 @@ namespace OpenVic {
 		godot::Dictionary get_animation_dict(GFX::Actor::Animation const& animation);
 		godot::Dictionary get_model_dict(GFX::Actor const& actor);
 
+		// What was last returned about the model in a province, to find out which ones have to be updated
+		struct shown_unit_t {
+			unique_id_t id = 0;
+			UnitType const* type = nullptr;
+			CountryInstance const* country = nullptr;
+			ProvinceInstance const* next_province = nullptr; // nullptr if not moving
+
+			bool operator==(shown_unit_t const&) const = default;
+		};
+		std::vector<shown_unit_t> shown_units;
+
+		template<unit_branch_t Branch>
+		static shown_unit_t get_shown_unit(
+			std::span<const std::reference_wrapper<UnitInstanceGroupBranched<Branch>>> units
+		);
+
 		template<unit_branch_t Branch>
 		bool add_unit_dict(
 			std::span<const std::reference_wrapper<UnitInstanceGroupBranched<Branch>>> units,
@@ -55,7 +74,11 @@ namespace OpenVic {
 		);
 
 	public:
+		// All unit models, for the start of a session
 		godot::TypedArray<godot::Dictionary> get_units();
+		// Changes since the last call to this or get_units: "removed" has the ids of units whose model should disappear, "units"
+		// has the same dictionaries as get_units for new, moved or changed ones
+		godot::Dictionary get_unit_changes();
 		godot::Dictionary get_cultural_gun_model(godot::String const& culture);
 		godot::Dictionary get_cultural_helmet_model(godot::String const& culture);
 

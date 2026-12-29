@@ -23,6 +23,8 @@
 [ext_resource type="Script" uid="uid://c13log8xxe0ka" path="res://src/UI/Session/Ledger.gd" id="15_vhb1p"]
 [ext_resource type="Script" uid="uid://dwl7hkcjjjv0y" path="res://src/UI/Shared/Tooltip.gd" id="20_3306e"]
 [ext_resource type="Script" uid="uid://brj7thir5rehc" path="res://src/UI/Session/Menubar.gd" id="20_s1i71"]
+[ext_resource type="Script" uid="uid://ctu75dkvtl24i" path="res://src/UI/Session/UnitControl.gd" id="21_untct"]
+[ext_resource type="Script" uid="uid://bd2tq6nx3eh38" path="res://src/UI/Session/ArmyPanel.gd" id="22_armpn"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ghmi8"]
 render_priority = 0
@@ -69,6 +71,30 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="UnitControl" type="Control" parent="UICanvasLayer/UI" unique_id=731942586 node_paths=PackedStringArray("_map_view", "_army_panel")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("21_untct")
+_map_view = NodePath("../../../MapView")
+_army_panel = NodePath("../ArmyPanel")
+
+[node name="ArmyPanel" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=1264870935]
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -10.0
+offset_bottom = -10.0
+grow_vertical = 0
+script = ExtResource("22_armpn")
 
 [node name="ProvinceOverviewPanel" type="GUINode" parent="UICanvasLayer/UI" unique_id=331151053]
 layout_mode = 1
@@ -190,6 +216,8 @@ script = ExtResource("20_3306e")
 [connection signal="province_right_clicked" from="MapView" to="." method="_on_map_view_province_right_clicked"]
 [connection signal="province_unhovered" from="MapView" to="." method="_on_map_view_province_unhovered"]
 [connection signal="ready" from="MapView" to="." method="_on_map_view_ready"]
+[connection signal="detailed_view_changed" from="MapView" to="UICanvasLayer/UI/UnitControl" method="set_detailed_view"]
+[connection signal="parchment_view_changed" from="MapView" to="UICanvasLayer/UI/UnitControl" method="set_parchment_view"]
 [connection signal="game_session_menu_button_pressed" from="UICanvasLayer/UI/Menubar" to="." method="_on_game_session_menu_button_pressed"]
 [connection signal="ledger_button_pressed" from="UICanvasLayer/UI/Menubar" to="UICanvasLayer/UI/Ledger" method="toggle_visibility"]
 [connection signal="minimap_clicked" from="UICanvasLayer/UI/Menubar" to="MapView" method="_on_minimap_clicked"]
