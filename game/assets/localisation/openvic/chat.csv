@@ -3,6 +3,8 @@ CHAT_TITLE;Talk to {country} ({mood})
 CHAT_TITLE_NOBODY;Talk to a country
 CHAT_NOBODY;Pick another country from the list to talk to it.
 CHAT_NOTE;Answers are simple for now. Insults and threats make relations worse, and apologies win back some of what they cost.
+CHAT_NOTE_AI;An AI on your computer writes these answers. It can't make deals yet. Insults and threats make relations worse, and apologies win back some of what they cost.
+CHAT_WAITING;{country} is writing...
 CHAT_YOU;You
 CHAT_PLACEHOLDER;Say anything...
 CHAT_SEND;Send
