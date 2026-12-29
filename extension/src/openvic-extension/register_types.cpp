@@ -37,6 +37,7 @@
 #include "openvic-extension/singletons/RecruitmentSingleton.hpp"
 #include "openvic-extension/singletons/SoundSingleton.hpp"
 #include "openvic-extension/singletons/UnitSingleton.hpp"
+#include "openvic-extension/singletons/BattleSingleton.hpp"
 #include "openvic-extension/singletons/WarSingleton.hpp"
 
 using namespace godot;
@@ -55,6 +56,7 @@ static SoundSingleton* _sound_singleton = nullptr;
 static PlayerSingleton* _player_singleton = nullptr;
 static UnitSingleton* _unit_singleton = nullptr;
 static WarSingleton* _war_singleton = nullptr;
+static BattleSingleton* _battle_singleton = nullptr;
 static RecruitmentSingleton* _recruitment_singleton = nullptr;
 
 void initialize_openvic_types(ModuleInitializationLevel p_level) {
@@ -115,6 +117,10 @@ void initialize_openvic_types(ModuleInitializationLevel p_level) {
 	ClassDB::register_class<WarSingleton>();
 	_war_singleton = memnew(WarSingleton);
 	Engine::get_singleton()->register_singleton("WarSingleton", WarSingleton::get_singleton());
+
+	ClassDB::register_class<BattleSingleton>();
+	_battle_singleton = memnew(BattleSingleton);
+	Engine::get_singleton()->register_singleton("BattleSingleton", BattleSingleton::get_singleton());
 
 	ClassDB::register_class<RecruitmentSingleton>();
 	_recruitment_singleton = memnew(RecruitmentSingleton);
@@ -194,6 +200,9 @@ void uninitialize_openvic_types(ModuleInitializationLevel p_level) {
 
 	Engine::get_singleton()->unregister_singleton("UnitSingleton");
 	memdelete(_unit_singleton);
+
+	Engine::get_singleton()->unregister_singleton("BattleSingleton");
+	memdelete(_battle_singleton);
 
 	Engine::get_singleton()->unregister_singleton("WarSingleton");
 	memdelete(_war_singleton);

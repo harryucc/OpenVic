@@ -2,7 +2,8 @@ class_name UnitControl
 extends Control
 
 ## Counters for armies and navies on the map, and the mouse controls for the player's own ones:
-## click or drag a box to select, hold Shift to select more, right click to move, Shift and right click to add a stop.
+## click a battle to see it, click or drag a box to select, hold Shift to select more, right click to move,
+## Shift and right click to add a stop.
 
 const COUNTER_SIZE := Vector2(46, 20)
 const COUNTER_SPACING: float = 3.0
@@ -22,11 +23,17 @@ const PATH_COLOUR := Color(0.98, 0.8, 0.25, 0.9)
 const PATH_OUTLINE_COLOUR := Color(0.1, 0.08, 0.05, 0.8)
 const REFUSED_COLOUR := Color(0.9, 0.15, 0.1)
 
+const BATTLE_RADIUS: float = 13.0
+const BATTLE_COLOUR := Color(0.55, 0.13, 0.1, 0.95)
+const BATTLE_ATTACKER_COLOUR := Color(0.9, 0.5, 0.2)
+const BATTLE_DEFENDER_COLOUR := Color(0.35, 0.55, 0.85)
+
 const MIN_DRAG_DISTANCE: float = 8.0
 const REFUSED_SECONDS: float = 1.5
 
 @export var _map_view: MapView
 @export var _army_panel: ArmyPanel
+@export var _battle_window: BattleWindow
 
 var _is_detailed_view: bool = false
 var _is_parchment_view: bool = false
@@ -37,6 +44,11 @@ var _is_parchment_view: bool = false
 var _stacks: Array[Dictionary]
 # What was drawn last, topmost last: { rect: Rect2, stack: Dictionary }
 var _drawn_counters: Array[Dictionary]
+
+# See BattleSingleton.get_map_battles
+var _battles: Array[Dictionary]
+# { centre: Vector2, id: int }
+var _drawn_battles: Array[Dictionary]
 
 var _selected_ids: Array[int]
 # Map coordinates, one path for each selected group which is moving
@@ -86,6 +98,7 @@ func _on_province_selected(province_number: int) -> void:
 
 func _update_info() -> void:
 	_update_stacks()
+	_battles = BattleSingleton.get_map_battles()
 	_update_selection()
 
 
@@ -189,6 +202,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed(&"map_click"):
 		_drag_start = _get_mouse_position()
+		for battle: Dictionary in _drawn_battles:
+			if battle.centre.distance_to(_drag_start) <= BATTLE_RADIUS:
+				_battle_window.open(battle.id)
+				get_viewport().set_input_as_handled()
+				return
 		_is_drag_possible = true
 		var clicked_ids: Array[int] = _get_player_ids_at(_drag_start)
 		if clicked_ids.is_empty():
@@ -277,6 +295,7 @@ func _map_to_screen(map_position: Vector2) -> Vector2:
 
 func _draw() -> void:
 	_drawn_counters.clear()
+	_drawn_battles.clear()
 	var visible_rect: Rect2 = _get_visible_map_rect()
 
 	for path: PackedVector2Array in _selected_paths:
@@ -293,6 +312,15 @@ func _draw() -> void:
 				var rect := Rect2(top_left.round(), COUNTER_SIZE)
 				_draw_counter(rect, stack)
 				_drawn_counters.push_back({ rect = rect, stack = stack })
+		for battle: Dictionary in _battles:
+			if not battle[&"is_player"] and not _is_detailed_view:
+				continue
+			var map_position: Vector2 = _wrap_into(battle[&"position"], visible_rect)
+			if visible_rect.has_point(map_position):
+				# Above the counters
+				var centre: Vector2 = (_map_to_screen(map_position) - Vector2(0, BATTLE_RADIUS + 2.0)).round()
+				_draw_battle(centre, battle[&"progress"])
+				_drawn_battles.push_back({ centre = centre, id = battle[&"id"] })
 
 	if _refused_seconds_left > 0.0:
 		_draw_refusal(visible_rect)
@@ -354,6 +382,20 @@ func _draw_counter(rect: Rect2, stack: Dictionary) -> void:
 		draw_colored_polygon(
 			PackedVector2Array([tip, tip + Vector2(-6, -4), tip + Vector2(-6, 4)]), PATH_COLOUR
 		)
+
+
+# Crossed swords in a ring, which shows how much organisation each side has left
+func _draw_battle(centre: Vector2, progress: float) -> void:
+	draw_circle(centre, BATTLE_RADIUS, OUTLINE_COLOUR)
+	draw_circle(centre, BATTLE_RADIUS - 4.0, BATTLE_COLOUR)
+	var middle: float = -PI / 2.0 + TAU * progress
+	if progress > 0.0:
+		draw_arc(centre, BATTLE_RADIUS - 2.5, -PI / 2.0, middle, 24, BATTLE_ATTACKER_COLOUR, 3.0, true)
+	if progress < 1.0:
+		draw_arc(centre, BATTLE_RADIUS - 2.5, middle, PI * 1.5, 24, BATTLE_DEFENDER_COLOUR, 3.0, true)
+	for side: float in [-1.0, 1.0]:
+		draw_line(centre + Vector2(-5 * side, 5), centre + Vector2(5 * side, -5), TEXT_COLOUR, 2.0, true)
+		draw_line(centre + Vector2(-5 * side, 1), centre + Vector2(-1 * side, 5), TEXT_COLOUR, 2.0, true)
 
 
 func _draw_path(path: PackedVector2Array, visible_rect: Rect2) -> void:

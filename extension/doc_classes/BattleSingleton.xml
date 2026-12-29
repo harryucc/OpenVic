@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="BattleSingleton" inherits="Object" api_type="extension" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_battle" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="battle_id" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_map_battles" qualifiers="const">
+			<return type="Dictionary[]" />
+			<description>
+			</description>
+		</method>
+		<method name="get_player_battles" qualifiers="const">
+			<return type="Dictionary[]" />
+			<param index="0" name="report_days" type="int" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<constants>
+		<constant name="RESULT_ATTACKER_WON" value="0" enum="BattleResult">
+		</constant>
+		<constant name="RESULT_DEFENDER_WON" value="1" enum="BattleResult">
+		</constant>
+		<constant name="RESULT_NO_WINNER" value="2" enum="BattleResult">
+		</constant>
+	</constants>
+</class>

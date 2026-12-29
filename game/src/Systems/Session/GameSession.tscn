@@ -28,6 +28,7 @@
 [ext_resource type="Script" uid="uid://btmy72l5kty7t" path="res://src/UI/Session/WarWindow.gd" id="23_warwn"]
 [ext_resource type="Script" uid="uid://c5kp45ewm3gfn" path="res://src/UI/Session/WarList.gd" id="24_warls"]
 [ext_resource type="Script" uid="uid://cl648av464nkd" path="res://src/UI/Session/RecruitmentWindow.gd" id="25_recru"]
+[ext_resource type="Script" uid="uid://b3k7wq5nxy2tc" path="res://src/UI/Session/BattleWindow.gd" id="26_battl"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ghmi8"]
 render_priority = 0
@@ -75,7 +76,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="UnitControl" type="Control" parent="UICanvasLayer/UI" unique_id=731942586 node_paths=PackedStringArray("_map_view", "_army_panel")]
+[node name="UnitControl" type="Control" parent="UICanvasLayer/UI" unique_id=731942586 node_paths=PackedStringArray("_map_view", "_army_panel", "_battle_window")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -86,6 +87,7 @@ mouse_filter = 2
 script = ExtResource("21_untct")
 _map_view = NodePath("../../../MapView")
 _army_panel = NodePath("../ArmyPanel")
+_battle_window = NodePath("../BattleWindow")
 
 [node name="ArmyPanel" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=1264870935]
 visible = false
@@ -99,7 +101,7 @@ offset_bottom = -10.0
 grow_vertical = 0
 script = ExtResource("22_armpn")
 
-[node name="WarList" type="VBoxContainer" parent="UICanvasLayer/UI" unique_id=1093847265 node_paths=PackedStringArray("_war_window")]
+[node name="WarList" type="VBoxContainer" parent="UICanvasLayer/UI" unique_id=1093847265 node_paths=PackedStringArray("_war_window", "_battle_window")]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -111,6 +113,7 @@ offset_bottom = 200.0
 grow_horizontal = 0
 script = ExtResource("24_warls")
 _war_window = NodePath("../WarWindow")
+_battle_window = NodePath("../BattleWindow")
 
 [node name="ProvinceOverviewPanel" type="GUINode" parent="UICanvasLayer/UI" unique_id=331151053]
 layout_mode = 1
@@ -179,6 +182,22 @@ offset_bottom = 240.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("23_warwn")
+
+[node name="BattleWindow" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=1630482917]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -200.0
+offset_right = 280.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("26_battl")
 
 [node name="RecruitmentWindow" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=2017364985]
 visible = false

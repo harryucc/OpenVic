@@ -11,6 +11,7 @@
 
 #include <openvic-simulation/country/CountryInstance.hpp>
 #include <openvic-simulation/map/ProvinceInstance.hpp>
+#include <openvic-simulation/military/Battle.hpp>
 #include <openvic-simulation/misc/GameAction.hpp>
 #include <openvic-simulation/population/Pop.hpp>
 
@@ -155,6 +156,8 @@ Dictionary UnitSingleton::get_group(int64_t group_id) const {
 	static const StringName type_key = "type";
 	static const StringName units_key = "units";
 	static const StringName siege_progress_key = "siege_progress";
+	static const StringName is_fighting_key = "is_fighting";
+	static const StringName is_retreating_key = "is_retreating";
 
 	UnitInstanceGroup const* group = get_player_group(group_id);
 	if (group == nullptr) {
@@ -174,6 +177,9 @@ Dictionary UnitSingleton::get_group(int64_t group_id) const {
 	if (!is_navy) {
 		info[men_key] = get_men(group->get_total_strength());
 	}
+
+	info[is_fighting_key] = group->is_in_combat();
+	info[is_retreating_key] = group->is_retreating();
 
 	if (group->is_moving()) {
 		info[destination_key] = tr(GUINode::format_province_name(
@@ -244,7 +250,16 @@ bool UnitSingleton::move_groups(PackedInt64Array const& group_ids, int32_t provi
 	bool can_move = false;
 	for (const int64_t group_id : group_ids) {
 		UnitInstanceGroup const* group = get_player_group(group_id);
-		if (group == nullptr) {
+		if (group == nullptr || group->is_retreating()) {
+			continue;
+		}
+		if (
+			group->is_in_combat() && (
+				append || &group->get_location() == destination || (
+					instance_manager->get_today() - *group->get_combat_since()
+				).to_int() < BattleManager::MIN_DAYS_BEFORE_RETREAT
+			)
+		) {
 			continue;
 		}
 		// Checked here too, as orders are carried out later and can't say that they failed

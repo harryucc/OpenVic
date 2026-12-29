@@ -18,3 +18,5 @@ ARMY_DETACH_TOOLTIP;Moves the ticked units into a new army or fleet in the same 
 ARMY_MERGE;Merge
 ARMY_MERGE_TOOLTIP;Joins the selected ones which are in the same place.
 ARMY_STOP;Stop
+ARMY_FIGHTING;Fighting in {location}
+ARMY_RETREATING;Retreating to {destination}, arrives {date}. Takes no orders until then.
