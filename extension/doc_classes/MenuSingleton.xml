@@ -271,6 +271,11 @@
 			<description>
 			</description>
 		</method>
+		<method name="update_budget_menu">
+			<return type="void" />
+			<description>
+			</description>
+		</method>
 		<method name="update_search_results">
 			<return type="void" />
 			<param index="0" name="text" type="String" />

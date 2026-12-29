@@ -295,6 +295,7 @@ void MenuSingleton::_bind_methods() {
 	/* BUDGET MENU */
 	OV_BIND_METHOD(MenuSingleton::link_budget_menu_to_cpp, { "godot_budget_menu" });
 	OV_BIND_METHOD(MenuSingleton::unlink_budget_menu_from_cpp);
+	OV_BIND_METHOD(MenuSingleton::update_budget_menu);
 
 	/* Find/Search Panel */
 	OV_BIND_METHOD(MenuSingleton::generate_search_cache);
@@ -1402,6 +1403,11 @@ void MenuSingleton::unlink_budget_menu_from_cpp() {
 	} else {
 		UtilityFunctions::push_warning("unlink_budget_menu_from_cpp called but no C++ BudgetMenu instance was linked!");
 	}
+}
+
+void MenuSingleton::update_budget_menu() {
+	ERR_FAIL_NULL(budget_menu);
+	budget_menu->update();
 }
 
 /* Find/Search Panel */

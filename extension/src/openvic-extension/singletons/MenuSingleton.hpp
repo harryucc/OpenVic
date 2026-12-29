@@ -315,6 +315,8 @@ namespace OpenVic {
 		/* BUDGET MENU */
 		void link_budget_menu_to_cpp(GUINode const* const godot_budget_menu);
 		void unlink_budget_menu_from_cpp();
+		// The budget menu skips updates while hidden, so call this after showing it
+		void update_budget_menu();
 
 		/* Find/Search Panel */
 		// TODO - update on country government type change and state creation/destruction

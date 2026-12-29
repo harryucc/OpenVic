@@ -93,6 +93,8 @@ func _notification(what: int) -> void:
 func _on_update_active_nation_management_screen(active_screen: NationManagement.Screen) -> void:
 	_active = active_screen == SCREEN
 	_update_info()
+	if _active:
+		MenuSingleton.update_budget_menu()
 
 
 func _update_info() -> void:

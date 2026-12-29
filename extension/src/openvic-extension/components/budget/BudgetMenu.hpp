@@ -21,6 +21,7 @@ namespace OpenVic {
 
 	struct BudgetMenu {
 	private:
+		GUINode const& root;
 		static godot::String generate_projected_income_template(const size_t tax_budgets_size);
 
 		godot::String projected_income_template;
