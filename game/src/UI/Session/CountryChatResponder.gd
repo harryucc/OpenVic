@@ -7,8 +7,9 @@ extends RefCounted
 ## [method respond] and [signal replied], and give it to CountryChatPanel. The answer arrives through a
 ## signal so that it can take as long as it needs.
 
-## [param mood_change] is how much better or worse the country now feels about the player.
-signal replied(country: String, text: String, mood_change: int)
+## [param mood_change] is how much better or worse the country now feels about the player in this
+## conversation. [param relation_change] is the lasting effect on the relation between the countries.
+signal replied(country: String, text: String, mood_change: int, relation_change: int)
 
 const MOOD_FURIOUS: int = -60
 const MOOD_COLD: int = -15
@@ -65,6 +66,13 @@ const MOOD_CHANGES: Dictionary = {
 	"GREETING": 1,
 }
 
+# There is no reward for praise, otherwise repeating it would be the best diplomacy in the game
+const RELATION_CHANGES: Dictionary = {
+	"APOLOGY": 5,
+	"INSULT": -15,
+	"THREAT": -10,
+}
+
 var _punctuation := RegEx.create_from_string("[^\\p{L}\\p{N}]+")
 
 
@@ -97,7 +105,7 @@ func respond(context: Dictionary, message: String) -> void:
 	var text: String = tr(key).format({
 		"country": context.get("country_name", ""), "player": context.get("player_name", ""),
 	})
-	replied.emit(context.get("country", ""), text, mood_change)
+	replied.emit(context.get("country", ""), text, mood_change, RELATION_CHANGES.get(topic, 0))
 
 
 func find_topic(message: String) -> String:

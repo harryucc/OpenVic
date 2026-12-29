@@ -8,6 +8,7 @@
 
 #include "openvic-extension/classes/GUIScrollbar.hpp"
 #include "openvic-extension/core/Bind.hpp"
+#include "openvic-extension/core/Convert.hpp"
 #include "openvic-extension/singletons/GameSingleton.hpp"
 #include "openvic-extension/singletons/MenuSingleton.hpp"
 
@@ -54,6 +55,7 @@ void PlayerSingleton::_bind_methods() {
 	OV_BIND_METHOD(PlayerSingleton::set_good_trade_order, { "good_index", "is_selling", "amount_slider" });
 
 	// Diplomacy
+	OV_BIND_METHOD(PlayerSingleton::change_relation_of, { "country_identifier", "change" });
 
 	// Military
 	OV_BIND_METHOD(PlayerSingleton::create_leader, { "is_general" });
@@ -293,6 +295,19 @@ void PlayerSingleton::set_good_trade_order(int32_t good_index, bool is_selling, 
 }
 
 // Diplomacy
+void PlayerSingleton::change_relation_of(String const& country_identifier, int32_t change) const {
+	ERR_FAIL_NULL(player_country);
+
+	InstanceManager* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
+	ERR_FAIL_NULL(instance_manager);
+
+	CountryInstance const* country = instance_manager->get_country_instance_manager().get_country_instance_by_identifier(
+		convert_to<std::string>(country_identifier)
+	);
+	ERR_FAIL_NULL(country);
+
+	instance_manager->queue_game_action<change_relation_argument_t>(country->index, player_country->index, change);
+}
 
 // Military
 void PlayerSingleton::create_leader(bool is_general) const {
