@@ -1,6 +1,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include <openvic-simulation/military/UnitInstanceGroup.hpp>
+#include <openvic-simulation/military/UnitRecruitment.hpp>
 #include <openvic-simulation/types/TypedIndices.hpp>
 #include <openvic-simulation/types/UnitBranchType.hpp>
 
@@ -298,7 +299,7 @@ Dictionary MenuSingleton::make_unit_group_dict(UnitInstanceGroupBranched<Branch>
 }
 
 // Only ever called if we know player country isn't null
-Dictionary MenuSingleton::make_in_progress_unit_dict() const {
+Dictionary MenuSingleton::make_in_progress_unit_dict(UnitRecruitment const& recruitment) const {
 	static const StringName military_info_unit_progress_key = "unit_progress";
 	static const StringName military_info_unit_icon_key = "unit_icon";
 	static const StringName military_info_unit_name_key = "unit_name";
@@ -306,43 +307,30 @@ Dictionary MenuSingleton::make_in_progress_unit_dict() const {
 	static const StringName military_info_unit_eta_key = "unit_eta";
 	static const StringName military_info_unit_tooltip_key = "unit_tooltip";
 
-	DefinitionManager const& definition_manager = GameSingleton::get_singleton()->get_definition_manager();
-	GoodDefinitionManager const& good_definition_manager =
-		definition_manager.get_economy_manager().get_good_definition_manager();
-
-	// TODO - remove test data, read actual in-progress units from SIM
-	UnitType const* unit_type = definition_manager.get_military_manager().get_unit_type_manager().get_unit_type_by_index(0);
-	ProvinceInstance const* location = PlayerSingleton::get_singleton()->get_player_country()->get_capital();
-	const Date eta { 1900 };
-	const fixed_point_t progress = fixed_point_t::_0_50;
-	const ordered_map<GoodDefinition const*, std::pair<fixed_point_t, fixed_point_t>> required_goods {
-		{ good_definition_manager.get_good_definition_by_index(good_index_t(0)),
-		  { fixed_point_t(1234) / 100, fixed_point_t(1900) / 100 } },
-		{ good_definition_manager.get_good_definition_by_index(good_index_t(1)),
-		  { fixed_point_t(888) / 100, fixed_point_t(1444) / 100 } },
-		{ good_definition_manager.get_good_definition_by_index(good_index_t(2)),
-		  { fixed_point_t(1622) / 100, fixed_point_t(1622) / 100 } },
-		{ good_definition_manager.get_good_definition_by_index(good_index_t(3)),
-		  { fixed_point_t(211) / 100, fixed_point_t(805) / 100 } }
-	};
+	static const StringName military_info_unit_id_key = "unit_id";
 
 	Dictionary in_progress_unit_dict;
 
-	in_progress_unit_dict[military_info_unit_progress_key] = static_cast<real_t>(progress);
-	in_progress_unit_dict[military_info_unit_icon_key] = unit_type->icon;
-	in_progress_unit_dict[military_info_unit_name_key] = convert_to<String>(unit_type->get_identifier());
-	if (location != nullptr) {
-		in_progress_unit_dict[military_info_unit_location_key] = convert_to<String>(location->get_identifier());
-	}
-	in_progress_unit_dict[military_info_unit_eta_key] = Utilities::date_to_string(eta);
+	InstanceManager const* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
+	ERR_FAIL_NULL_V(instance_manager, {});
+
+	in_progress_unit_dict[military_info_unit_id_key] = static_cast<int64_t>(recruitment.unique_id);
+	in_progress_unit_dict[military_info_unit_progress_key] =
+		static_cast<real_t>(recruitment.get_progress(instance_manager->get_today()));
+	in_progress_unit_dict[military_info_unit_icon_key] = recruitment.unit_type.icon;
+	in_progress_unit_dict[military_info_unit_name_key] = convert_to<String>(recruitment.unit_type.get_identifier());
+	in_progress_unit_dict[military_info_unit_location_key] = convert_to<String>(recruitment.province.get_identifier());
+	in_progress_unit_dict[military_info_unit_eta_key] =
+		recruitment.get_end_date().has_value() ? Utilities::date_to_string(*recruitment.get_end_date()) : String {};
 
 	String tooltip;
-
-	for (auto const& [good, required_amounts] : required_goods) {
-		if (required_amounts.first < required_amounts.second) {
+	ConstructionProject const& project = recruitment.get_project();
+	for (auto const& [good, needed] : project.get_goods_needed()) {
+		const fixed_point_t missing = project.get_missing_quantity(*good);
+		if (missing > 0) {
 			tooltip += "\n" + tr(convert_to<String>(good->get_identifier())) + " - " +
-			           Utilities::fixed_point_to_string_dp(required_amounts.first, 2) + "/" +
-			           Utilities::fixed_point_to_string_dp(required_amounts.second, 2);
+			           Utilities::fixed_point_to_string_dp(needed - missing, 2) + "/" +
+			           Utilities::fixed_point_to_string_dp(needed, 2);
 		}
 	}
 
@@ -658,6 +646,8 @@ Dictionary MenuSingleton::get_military_menu_info() {
 
 	ret[military_info_is_disarmed_key] = country->is_disarmed();
 
+	InstanceManager const* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
+
 	if (country->has_armies()) {
 		const int64_t army_count = country->get_army_count();
 
@@ -680,10 +670,14 @@ Dictionary MenuSingleton::get_military_menu_info() {
 		}
 	}
 
-	{
+	if (instance_manager != nullptr) {
 		TypedArray<Dictionary> in_progress_brigades;
 
-		in_progress_brigades.push_back(make_in_progress_unit_dict());
+		for (UnitRecruitment const& recruitment : instance_manager->get_recruitment_manager().get_recruitments()) {
+			if (&recruitment.country == country && recruitment.unit_type.branch == unit_branch_t::LAND) {
+				in_progress_brigades.push_back(make_in_progress_unit_dict(recruitment));
+			}
+		}
 
 		ret[military_info_in_progress_brigades_key] = in_progress_brigades;
 	}
@@ -710,10 +704,14 @@ Dictionary MenuSingleton::get_military_menu_info() {
 		}
 	}
 
-	{
+	if (instance_manager != nullptr) {
 		TypedArray<Dictionary> in_progress_ships;
 
-		in_progress_ships.push_back(make_in_progress_unit_dict());
+		for (UnitRecruitment const& recruitment : instance_manager->get_recruitment_manager().get_recruitments()) {
+			if (&recruitment.country == country && recruitment.unit_type.branch == unit_branch_t::NAVAL) {
+				in_progress_ships.push_back(make_in_progress_unit_dict(recruitment));
+			}
+		}
 
 		ret[military_info_in_progress_ships_key] = in_progress_ships;
 	}

@@ -1,0 +1,17 @@
+RECRUIT_ARMY_TITLE;Recruit brigades
+RECRUIT_NAVY_TITLE;Build ships
+RECRUIT_ARMY_TAB;Army
+RECRUIT_NAVY_TAB;Navy
+RECRUIT_REGIMENT_TYPE;{name}: {amount} available, {days} days of training
+RECRUIT_SHIP_TYPE;{name}: {amount} ports ready, {days} days to build
+RECRUIT_COST;Needs {goods}. That costs about {price} at today's prices.
+RECRUIT_NO_TYPES;You don't have the technology for any of these yet.
+RECRUIT_NO_SOLDIERS;No soldiers are left for this type. Each brigade needs its own soldiers.
+RECRUIT_NO_PORTS;None of your provinces has a naval base which is big enough and free.
+RECRUIT_ONE;Recruit
+RECRUIT_ALL;Recruit all {amount}
+RECRUIT_BUILD;Build
+RECRUIT_CANCEL;Cancel
+RECRUIT_IN_PROGRESS;On their way: {amount}
+RECRUIT_GATHERING;{name} in {location}, buying goods: {progress}
+RECRUIT_TRAINING;{name} in {location}, ready on {date} ({progress})
