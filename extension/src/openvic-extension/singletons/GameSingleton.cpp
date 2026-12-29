@@ -103,9 +103,26 @@ GameSingleton* GameSingleton::get_singleton() {
 }
 
 void GameSingleton::_on_gamestate_updated() {
+	// Finish any unfinished day first, so waiting for it isn't counted as interface time
+	await_background_tick();
+
+	Time const& time = *Time::get_singleton();
+	const uint64_t start_usec = time.get_ticks_usec();
 	_update_colour_image();
+	const uint64_t colours_usec = time.get_ticks_usec();
 	emit_signal(_signal_gamestate_updated());
+	const uint64_t menus_usec = time.get_ticks_usec();
 	gamestate_updated();
+	const uint64_t end_usec = time.get_ticks_usec();
+
+	// This all blocks drawing, so say which part was slow when it takes most of a 60 fps frame
+	static constexpr uint64_t SLOW_UPDATE_USEC = 12000;
+	if (end_usec - start_usec >= SLOW_UPDATE_USEC) {
+		spdlog::info(
+			"Slow interface update in ms: map colours {}, menus {}, budget and score {}",
+			(colours_usec - start_usec) / 1000, (menus_usec - colours_usec) / 1000, (end_usec - menus_usec) / 1000
+		);
+	}
 }
 
 /* REQUIREMENTS:
