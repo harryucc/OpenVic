@@ -25,6 +25,8 @@
 [ext_resource type="Script" uid="uid://brj7thir5rehc" path="res://src/UI/Session/Menubar.gd" id="20_s1i71"]
 [ext_resource type="Script" uid="uid://ctu75dkvtl24i" path="res://src/UI/Session/UnitControl.gd" id="21_untct"]
 [ext_resource type="Script" uid="uid://bd2tq6nx3eh38" path="res://src/UI/Session/ArmyPanel.gd" id="22_armpn"]
+[ext_resource type="Script" uid="uid://btmy72l5kty7t" path="res://src/UI/Session/WarWindow.gd" id="23_warwn"]
+[ext_resource type="Script" uid="uid://c5kp45ewm3gfn" path="res://src/UI/Session/WarList.gd" id="24_warls"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ghmi8"]
 render_priority = 0
@@ -96,6 +98,19 @@ offset_bottom = -10.0
 grow_vertical = 0
 script = ExtResource("22_armpn")
 
+[node name="WarList" type="VBoxContainer" parent="UICanvasLayer/UI" unique_id=1093847265 node_paths=PackedStringArray("_war_window")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_top = 200.0
+offset_right = -10.0
+offset_bottom = 200.0
+grow_horizontal = 0
+script = ExtResource("24_warls")
+_war_window = NodePath("../WarWindow")
+
 [node name="ProvinceOverviewPanel" type="GUINode" parent="UICanvasLayer/UI" unique_id=331151053]
 layout_mode = 1
 anchors_preset = 15
@@ -147,6 +162,22 @@ script = ExtResource("11_fu7ys")
 layout_mode = 1
 anchors_preset = 15
 script = ExtResource("12_6h6nc")
+
+[node name="WarWindow" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=1482059371]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -200.0
+offset_right = 260.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("23_warwn")
 
 [node name="Menubar" type="GUINode" parent="UICanvasLayer/UI" unique_id=1389271557]
 layout_mode = 1

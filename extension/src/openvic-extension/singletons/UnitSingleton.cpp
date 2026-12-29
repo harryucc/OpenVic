@@ -153,6 +153,7 @@ Dictionary UnitSingleton::get_group(int64_t group_id) const {
 	static const StringName men_key = "men";
 	static const StringName type_key = "type";
 	static const StringName units_key = "units";
+	static const StringName siege_progress_key = "siege_progress";
 
 	UnitInstanceGroup const* group = get_player_group(group_id);
 	if (group == nullptr) {
@@ -181,6 +182,11 @@ Dictionary UnitSingleton::get_group(int64_t group_id) const {
 		info[step_progress_key] = group->get_movement_required() > 0
 			? static_cast<real_t>(group->get_movement_progress() / group->get_movement_required())
 			: static_cast<real_t>(0);
+	}
+
+	CountryInstance const* controller = group->get_location().get_controller();
+	if (!is_navy && !group->is_moving() && controller != nullptr && group->get_country().is_at_war_with(*controller)) {
+		info[siege_progress_key] = static_cast<real_t>(group->get_location().get_siege_progress());
 	}
 
 	TypedArray<Dictionary> units;
