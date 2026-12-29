@@ -306,6 +306,10 @@ void MenuSingleton::_bind_methods() {
 	BIND_ENUM_CONSTANT(SORT_SIZE_CHANGE);
 	BIND_ENUM_CONSTANT(SORT_LITERACY);
 
+	/* PRODUCTION MENU */
+	OV_BIND_METHOD(MenuSingleton::get_production_menu_state_list);
+	OV_BIND_METHOD(MenuSingleton::get_production_menu_state_info, { "province_number" });
+
 	/* TRADE MENU */
 	OV_BIND_METHOD(MenuSingleton::get_trade_menu_good_categories_info);
 	OV_BIND_METHOD(MenuSingleton::get_trade_menu_trade_details_info, { "trade_detail_good_index", "stockpile_cutoff_slider" });

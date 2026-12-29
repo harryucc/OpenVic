@@ -41,6 +41,12 @@ void PlayerSingleton::_bind_methods() {
 
 	// Production
 	OV_BIND_METHOD(PlayerSingleton::expand_selected_province_building, { "building_index" });
+	OV_BIND_METHOD(PlayerSingleton::build_factory, { "province_number", "building_type_index" });
+	OV_BIND_METHOD(PlayerSingleton::expand_factory, { "province_number", "building_type_index" });
+	OV_BIND_METHOD(PlayerSingleton::destroy_factory, { "province_number", "building_type_index" });
+	OV_BIND_METHOD(PlayerSingleton::set_factory_closed, { "province_number", "building_type_index", "closed" });
+	OV_BIND_METHOD(PlayerSingleton::set_factory_subsidised, { "province_number", "building_type_index", "subsidised" });
+	OV_BIND_METHOD(PlayerSingleton::set_factory_priority, { "province_number", "building_type_index", "priority" });
 
 	// Budget
 
@@ -226,6 +232,51 @@ void PlayerSingleton::expand_selected_province_building(int32_t province_buildin
 
 	instance_manager->queue_game_action<expand_province_building_argument_t>(
 		player_country->index, selected_province->index, province_building_index_t(province_building_index)
+	);
+}
+
+template<typename ArgumentType, typename... Args>
+static void _queue_factory_action(
+	CountryInstance const* player_country, const int32_t province_number, const int32_t building_type_index, Args... args
+) {
+	InstanceManager* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
+	ERR_FAIL_NULL(instance_manager);
+	ERR_FAIL_NULL(player_country);
+	ERR_FAIL_COND(building_type_index < 0);
+	ProvinceInstance const* const province =
+		instance_manager->get_map_instance().get_province_instance_from_number(province_number);
+	ERR_FAIL_NULL(province);
+
+	instance_manager->queue_game_action<ArgumentType>(
+		player_country->index, province->index, building_type_index_t(building_type_index), args...
+	);
+}
+
+void PlayerSingleton::build_factory(int32_t province_number, int32_t building_type_index) const {
+	_queue_factory_action<build_factory_argument_t>(player_country, province_number, building_type_index);
+}
+
+void PlayerSingleton::expand_factory(int32_t province_number, int32_t building_type_index) const {
+	_queue_factory_action<expand_factory_argument_t>(player_country, province_number, building_type_index);
+}
+
+void PlayerSingleton::destroy_factory(int32_t province_number, int32_t building_type_index) const {
+	_queue_factory_action<destroy_factory_argument_t>(player_country, province_number, building_type_index);
+}
+
+void PlayerSingleton::set_factory_closed(int32_t province_number, int32_t building_type_index, bool closed) const {
+	_queue_factory_action<set_factory_closed_argument_t>(player_country, province_number, building_type_index, closed);
+}
+
+void PlayerSingleton::set_factory_subsidised(int32_t province_number, int32_t building_type_index, bool subsidised) const {
+	_queue_factory_action<set_factory_subsidised_argument_t>(
+		player_country, province_number, building_type_index, subsidised
+	);
+}
+
+void PlayerSingleton::set_factory_priority(int32_t province_number, int32_t building_type_index, int32_t priority) const {
+	_queue_factory_action<set_factory_priority_argument_t>(
+		player_country, province_number, building_type_index, static_cast<int64_t>(priority)
 	);
 }
 
