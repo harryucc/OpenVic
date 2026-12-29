@@ -2,6 +2,8 @@ extends PanelContainer
 
 ## A conversation with one country at a time. Conversations last until the game session ends.
 
+const ChatModelServer = preload("res://src/UI/Session/ChatModelServer.gd")
+const CountryChatModelResponder = preload("res://src/UI/Session/CountryChatModelResponder.gd")
 const CountryChatResponder = preload("res://src/UI/Session/CountryChatResponder.gd")
 
 const MAX_MESSAGE_LENGTH: int = 300
@@ -78,7 +80,11 @@ func _init() -> void:
 	_send_button.pressed.connect(_send)
 	row.add_child(_send_button)
 
-	responder = CountryChatResponder.new()
+	var model_server: ChatModelServer = ChatModelServer.find()
+	if model_server:
+		responder = CountryChatModelResponder.new(model_server)
+	else:
+		responder = CountryChatResponder.new()
 	set_country({})
 
 
@@ -100,6 +106,8 @@ func set_country(context: Dictionary) -> void:
 		_line_edit.release_focus()
 	_line_edit.editable = not context.is_empty()
 	_send_button.disabled = context.is_empty()
+	if not context.is_empty() and responder is CountryChatModelResponder:
+		responder.prepare()
 	_update_title()
 	if is_other_country or context.is_empty():
 		_update_log()
@@ -120,6 +128,7 @@ func _send() -> void:
 
 	_add_line(country, true, message)
 	_waiting[country] = true
+	_update_log()
 	responder.respond(request, message)
 
 
@@ -169,7 +178,7 @@ func _update_log() -> void:
 	if _context.is_empty():
 		_add_log_text(tr(&"CHAT_NOBODY"), NOTE_COLOUR)
 		return
-	_add_log_text(tr(&"CHAT_NOTE"), NOTE_COLOUR)
+	_add_log_text(tr(&"CHAT_NOTE_AI" if responder is CountryChatModelResponder else &"CHAT_NOTE"), NOTE_COLOUR)
 	for line: Dictionary in _conversations.get(_context["country"], []):
 		_log.newline()
 		if line["from_player"]:
@@ -177,6 +186,9 @@ func _update_log() -> void:
 		else:
 			_add_log_text(_context["country_name"] + ": ", COUNTRY_COLOUR)
 		_log.add_text(line["text"])
+	if _waiting.has(_context["country"]):
+		_log.newline()
+		_add_log_text(tr(&"CHAT_WAITING").format({ "country": _context["country_name"] }), NOTE_COLOUR)
 
 
 func _add_log_text(text: String, colour: Color) -> void:
