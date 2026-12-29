@@ -1,0 +1,21 @@
+BATTLE_TITLE;Battle of {location}
+BATTLE_SINCE;Since {date}, day {days}
+BATTLE_DATES;{start} to {end}
+BATTLE_ATTACKER;Attacker
+BATTLE_DEFENDER;Defender
+BATTLE_MEN;{men} of {initial} men left
+BATTLE_INITIAL_MEN;{men} men
+BATTLE_LOSSES;{men} lost
+BATTLE_ORGANISATION;Organisation {organisation}
+BATTLE_DICE;Dice {dice}, bonus {bonus}
+BATTLE_LINES;Front lines
+BATTLE_LINES_HINT;Attackers are on top and defenders below. The gauges show organisation. A side without any retreats.
+BATTLE_RETREAT_HINT;After five days you can retreat: select your army and right click where it should go.
+BATTLE_WON;We won!
+BATTLE_LOST;We lost.
+BATTLE_NO_WINNER;Nobody won.
+BATTLE_WINNER;{country} won.
+BATTLE_LIST_CURRENT;Fighting in {location}
+BATTLE_LIST_WON;Won: {location}
+BATTLE_LIST_LOST;Lost: {location}
+BATTLE_LIST_NO_WINNER;Undecided: {location}

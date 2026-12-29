@@ -89,7 +89,9 @@ func show_groups(groups: Array[Dictionary]) -> void:
 		_update_single(groups[0])
 	else:
 		_update_several()
-	_stop_button.visible = groups.any(func(group: Dictionary) -> bool: return &"destination" in group)
+	_stop_button.visible = groups.any(
+		func(group: Dictionary) -> bool: return &"destination" in group and not group[&"is_retreating"]
+	)
 	# Shrink to the content again, upwards from the bottom left corner
 	reset_size()
 
@@ -105,7 +107,14 @@ func _update_single(group: Dictionary) -> void:
 			"strength": _to_percent(group[&"strength"]),
 		}),
 	]
-	if &"destination" in group:
+	if group[&"is_fighting"]:
+		_movement_label.text = tr(&"ARMY_FIGHTING").format({ "location": group[&"location"] })
+	elif group[&"is_retreating"] and &"destination" in group:
+		_movement_label.text = tr(&"ARMY_RETREATING").format({
+			"destination": group[&"destination"],
+			"date": group[&"arrival_date"],
+		})
+	elif &"destination" in group:
 		_movement_label.text = tr(&"ARMY_MOVING").format({
 			"location": group[&"location"],
 			"destination": group[&"destination"],
@@ -128,8 +137,9 @@ func _update_single(group: Dictionary) -> void:
 			"organisation": _to_percent(unit[&"organisation"]),
 			"strength": _to_percent(unit[&"strength"]),
 		})
-	_split_button.visible = units.size() > 1
-	_detach_button.visible = units.size() > 1
+	var can_split: bool = units.size() > 1 and not group[&"is_fighting"] and not group[&"is_retreating"]
+	_split_button.visible = can_split
+	_detach_button.visible = can_split
 	_merge_button.visible = false
 	_update_detach_button()
 
@@ -202,6 +212,8 @@ func _clear_rows() -> void:
 func _can_merge() -> bool:
 	var places: Array[Array]
 	for group: Dictionary in _groups:
+		if group[&"is_fighting"] or group[&"is_retreating"]:
+			continue
 		var place: Array = [group[&"is_navy"], group[&"province"]]
 		if place in places:
 			return true
