@@ -14,6 +14,8 @@ signal province_unhovered()
 signal province_clicked(index: int)
 signal province_right_clicked(index: int)
 
+const _political_mapmode: String = "mapmode_political"
+
 const _action_north: StringName = &"map_north"
 const _action_east: StringName = &"map_east"
 const _action_south: StringName = &"map_south"
@@ -100,6 +102,9 @@ func _ready() -> void:
 		push_error("Failed to set up map shader")
 		return
 	_map_shader_material = map_material
+
+	GameSingleton.mapmode_changed.connect(_on_mapmode_changed)
+	_on_mapmode_changed(GameSingleton.get_current_mapmode_index())
 
 	if not _map_mesh_instance.mesh is MapMesh:
 		push_error(
@@ -238,6 +243,13 @@ func _update_province_hover() -> void:
 	_province_hover_dirty = false
 	if _mouse_over_viewport:
 		province_hovered.emit(GameSingleton.get_province_number_from_uv_coords(_viewport_to_map_coords(_mouse_pos_viewport)))
+
+
+func _on_mapmode_changed(index: int) -> void:
+	_map_shader_material.set_shader_parameter(
+		GameLoader.ShaderManager.param_draw_country_borders,
+		GameSingleton.get_mapmode_identifier(index) == _political_mapmode,
+	)
 
 
 func _on_province_selected(province_number: int) -> void:
