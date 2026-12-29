@@ -75,22 +75,6 @@ AI_RESEARCH;Researching:
 AI_NO_RESEARCH;Nothing
 AI_AUSTERITY;Saving pressure: 
 
-;; Construction
-CONSTRUCTION_GOODS_NEEDED;Goods needed for the next level:
-CONSTRUCTION_MONEY_COST;Paid straight away:
-CONSTRUCTION_ESTIMATED_COST;Total at today's prices:
-CONSTRUCTION_BUILD_TIME;Days to build once all goods are there:
-CONSTRUCTION_GATHERING_GOODS;Buying goods before work can start:
-CONSTRUCTION_COMPLETION_DATE;Finished on
-CONSTRUCTION_MAX_LEVEL;This is the highest level
-CONSTRUCTION_NEEDS_PORT;Needs a province with a harbour
-CONSTRUCTION_OCCUPIED;The province is occupied
-CONSTRUCTION_PARTY_FORBIDS;The ruling party leaves this to capitalists
-CONSTRUCTION_NOT_YOURS;You can't build this in another country
-CONSTRUCTION_NEEDS_TECHNOLOGY;Needs more technology, or the terrain is too difficult
-CONSTRUCTION_ONE_PER_STATE;Another province in this state already has one
-CONSTRUCTION_NEEDS_MONEY;Not enough money
-
 ;; Diplomacy Menu
 DIPLOMACY_STATUS_GREAT_POWER;Great Power
 DIPLOMACY_STATUS_SECONDARY_POWER;Secondary Power
