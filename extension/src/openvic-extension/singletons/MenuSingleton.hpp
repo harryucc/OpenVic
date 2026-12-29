@@ -185,6 +185,8 @@ namespace OpenVic {
 
 		godot::String _make_rules_tooltip(RuleSet const& rules) const;
 
+		/* The goal, research and savings pressure of an AI country, empty for the player's country. */
+		godot::String _make_country_ai_tooltip(CountryInstance const& country) const;
 		godot::String _make_mobilisation_impact_tooltip() const;
 
 	protected:

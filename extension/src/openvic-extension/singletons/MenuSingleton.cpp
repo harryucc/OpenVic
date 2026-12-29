@@ -140,6 +140,32 @@ String MenuSingleton::_make_rules_tooltip(RuleSet const& rules) const {
 	return result;
 }
 
+String MenuSingleton::_make_country_ai_tooltip(CountryInstance const& country) const {
+	if (!country.is_ai()) {
+		return {};
+	}
+
+	static const StringName goal_localisation_key = "AI_GOAL";
+	static const StringName research_localisation_key = "AI_RESEARCH";
+	static const StringName no_research_localisation_key = "AI_NO_RESEARCH";
+	static const StringName austerity_localisation_key = "AI_AUSTERITY";
+	static const String template_string = "%s" + GUILabel::get_colour_marker() + "Y%s" + GUILabel::get_colour_marker() + "!";
+
+	CountryAIState const& ai_state = country.get_ai_state();
+	Technology const* research = country.get_current_research_untracked();
+
+	return get_tooltip_separator() + Utilities::format(
+		template_string, tr(goal_localisation_key),
+		tr(convert_to<String>(append_string_views("AI_GOAL_", get_ai_goal_identifier(ai_state.goal))))
+	) + "\n" + Utilities::format(
+		template_string, tr(research_localisation_key),
+		research != nullptr ? tr(convert_to<String>(research->get_identifier())) : tr(no_research_localisation_key)
+	) + "\n" + Utilities::format(
+		template_string, tr(austerity_localisation_key),
+		Utilities::fixed_point_to_string_dp(ai_state.austerity * 100, 0) + "%"
+	);
+}
+
 String MenuSingleton::_make_mobilisation_impact_tooltip() const {
 	CountryInstance const* country_ptr = PlayerSingleton::get_singleton()->get_player_country();
 
@@ -512,7 +538,7 @@ Dictionary MenuSingleton::get_province_info_from_number(int32_t province_number)
 		static const String controller_template_string = "%s %s";
 		ret[province_info_controller_tooltip_key] = Utilities::format(
 			controller_template_string, tr(controller_localisation_key), Utilities::get_country_name(*this, *controller)
-		);
+		) + _make_country_ai_tooltip(*controller);
 	}
 
 	ResourceGatheringOperation const& rgo = province->get_rgo();

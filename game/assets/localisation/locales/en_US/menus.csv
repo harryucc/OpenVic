@@ -62,3 +62,15 @@ GAMESESSIONMENU_OPTIONS;Options
 GAMESESSIONMENU_MAINMENU;Resign
 GAMESESSIONMENU_QUIT;Quit
 GAMESESSIONMENU_CLOSE;Close
+
+;; AI Countries
+AI_GOAL;AI goal: 
+AI_GOAL_balanced;Balanced
+AI_GOAL_industry;Build up the economy
+AI_GOAL_military;Strengthen the military
+AI_GOAL_learning;Educate the people
+AI_GOAL_welfare;Look after the people
+AI_GOAL_savings;Save money
+AI_RESEARCH;Researching: 
+AI_NO_RESEARCH;Nothing
+AI_AUSTERITY;Saving pressure: 
