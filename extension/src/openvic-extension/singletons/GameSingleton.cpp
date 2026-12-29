@@ -1,7 +1,11 @@
 #include "GameSingleton.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <span>
+#include <utility>
+#include <vector>
 
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/error_macros.hpp>
@@ -44,6 +48,10 @@ StringName const& GameSingleton::_signal_gamestate_updated() {
 	static const StringName signal_gamestate_updated = "gamestate_updated";
 	return signal_gamestate_updated;
 }
+StringName const& GameSingleton::_signal_province_owners_changed() {
+	static const StringName signal_province_owners_changed = "province_owners_changed";
+	return signal_province_owners_changed;
+}
 StringName const& GameSingleton::_signal_mapmode_changed() {
 	static const StringName signal_mapmode_changed = "mapmode_changed";
 	return signal_mapmode_changed;
@@ -84,7 +92,10 @@ void GameSingleton::_bind_methods() {
 	OV_BIND_METHOD(GameSingleton::get_province_colour_texture);
 	OV_BIND_METHOD(GameSingleton::get_province_owner_texture);
 
+	OV_BIND_METHOD(GameSingleton::get_coast_distance_texture);
+
 	OV_BIND_METHOD(GameSingleton::get_province_names);
+	OV_BIND_METHOD(GameSingleton::get_country_names);
 
 	OV_BIND_METHOD(GameSingleton::get_mapmode_count);
 	OV_BIND_METHOD(GameSingleton::get_mapmode_identifier, { "index" });
@@ -97,6 +108,7 @@ void GameSingleton::_bind_methods() {
 
 	ADD_SIGNAL(MethodInfo(_signal_gamestate_updated()));
 	ADD_SIGNAL(MethodInfo(_signal_mapmode_changed(), PropertyInfo(Variant::INT, "index")));
+	ADD_SIGNAL(MethodInfo(_signal_province_owners_changed()));
 }
 
 GameSingleton* GameSingleton::get_singleton() {
@@ -469,7 +481,149 @@ godot::Error GameSingleton::_update_owner_image() {
 		province_owner_texture->update(owner_image);
 	}
 	province_owner_data = owner_data;
+	emit_signal(_signal_province_owners_changed());
 	return OK;
+}
+
+Ref<ImageTexture> GameSingleton::get_coast_distance_texture() const {
+	return coast_distance_texture;
+}
+
+/* The distance between the points in province_land_points, in map pixels. */
+static constexpr int32_t LAND_POINT_SPACING = 3;
+
+TypedArray<Dictionary> GameSingleton::get_country_names() const {
+	static const StringName name_key = "name";
+	static const StringName curve_key = "curve";
+	static const StringName height_key = "height";
+	/* Parts of a country which aren't connected to its capital only get a name if they are at least this large. */
+	static constexpr size_t MIN_SEPARATE_AREA = 6000 / (LAND_POINT_SPACING * LAND_POINT_SPACING);
+
+	InstanceManager const* instance_manager = get_instance_manager();
+	if (instance_manager == nullptr || province_land_points.empty()) {
+		return {};
+	}
+	MapInstance const& map_instance = instance_manager->get_map_instance();
+	const float map_width = get_map_width();
+
+	TypedArray<Dictionary> ret;
+	std::vector<bool> is_visited(province_land_points.size());
+	/* The provinces of one connected area, with how far to move each one so that areas crossing the map's edge stay whole. */
+	std::vector<std::pair<ProvinceInstance const*, float>> area;
+	std::vector<MapGeometry::point_t> points;
+
+	for (ProvinceInstance const& first_province : map_instance.get_province_instances()) {
+		CountryInstance const* const owner = first_province.get_owner();
+		if (owner == nullptr || is_visited[first_province.province_definition.get_province_number()]) {
+			continue;
+		}
+
+		area.clear();
+		points.clear();
+		bool has_capital = false;
+		is_visited[first_province.province_definition.get_province_number()] = true;
+		area.emplace_back(&first_province, 0.0f);
+		for (size_t i = 0; i < area.size(); ++i) {
+			const auto [province, offset] = area[i];
+			has_capital |= province == owner->get_capital();
+			for (MapGeometry::point_t const& point : province_land_points[province->province_definition.get_province_number()]) {
+				points.push_back({ point.x + offset, point.y });
+			}
+
+			const float centre_x = static_cast<float>(province->province_definition.get_centre().x);
+			for (ProvinceDefinition::adjacency_t const& adjacency : province->province_definition.get_adjacencies()) {
+				using enum ProvinceDefinition::adjacency_t::type_t;
+				if (adjacency.get_type() != LAND && adjacency.get_type() != IMPASSABLE) {
+					continue;
+				}
+				ProvinceDefinition const& neighbour_definition = adjacency.get_to();
+				const size_t neighbour_number = neighbour_definition.get_province_number();
+				ProvinceInstance const* const neighbour =
+					map_instance.get_province_instance_from_number(neighbour_definition.get_province_number());
+				if (neighbour == nullptr || neighbour->get_owner() != owner || is_visited[neighbour_number]) {
+					continue;
+				}
+				is_visited[neighbour_number] = true;
+				const float distance = static_cast<float>(neighbour_definition.get_centre().x) - centre_x;
+				const float wrap = distance > map_width / 2.0f ? -map_width : distance < -map_width / 2.0f ? map_width : 0.0f;
+				area.emplace_back(neighbour, offset + wrap);
+			}
+		}
+
+		if (!has_capital && points.size() < MIN_SEPARATE_AREA) {
+			continue;
+		}
+
+		const String name = Utilities::get_country_name(*this, *owner);
+		const MapGeometry::name_position_t position =
+			MapGeometry::calculate_name_position(points, LAND_POINT_SPACING, name.length());
+		if (position.curve.empty()) {
+			continue;
+		}
+
+		PackedVector2Array curve;
+		for (MapGeometry::point_t const& point : position.curve) {
+			curve.push_back(Vector2 { point.x, point.y } / get_map_dims());
+		}
+		Dictionary name_dict;
+		name_dict[name_key] = name;
+		name_dict[curve_key] = curve;
+		name_dict[height_key] = position.letter_height / get_map_height();
+		ret.push_back(name_dict);
+	}
+
+	return ret;
+}
+
+godot::Error GameSingleton::_load_coast_distances() {
+	MapDefinition const& map_definition = get_definition_manager().get_map_definition();
+	const Vector2i map_dims = get_map_dims();
+
+	std::vector<uint8_t> is_water;
+	is_water.reserve(map_definition.get_province_shape_image().size());
+	for (MapDefinition::shape_pixel_t const& pixel : map_definition.get_province_shape_image()) {
+		/* Terrain index 0 is water. */
+		is_water.push_back(pixel.terrain == 0);
+	}
+	const std::vector<float> distances = MapGeometry::calculate_coast_distances(is_water, map_dims.x, map_dims.y);
+	ERR_FAIL_COND_V_MSG(distances.empty(), FAILED, "Failed to calculate distances to the coast!");
+
+	/* Leave out pixels if the map is too large for a single texture. */
+	const int32_t step = 1 + (std::max(map_dims.x, map_dims.y) - 1) / GPU_DIM_LIMIT;
+	const Vector2i image_dims = map_dims / step;
+	PackedByteArray image_data;
+	ERR_FAIL_COND_V(
+		image_data.resize(static_cast<int64_t>(image_dims.x) * image_dims.y * sizeof(uint16_t)) != OK, FAILED
+	);
+	uint16_t* target = reinterpret_cast<uint16_t*>(image_data.ptrw());
+	for (int32_t y = 0; y < image_dims.y; ++y) {
+		for (int32_t x = 0; x < image_dims.x; ++x) {
+			*target++ = Math::make_half_float(distances[static_cast<size_t>(y) * step * map_dims.x + x * step]);
+		}
+	}
+
+	const Ref<Image> image = Image::create_from_data(image_dims.x, image_dims.y, false, Image::FORMAT_RH, image_data);
+	ERR_FAIL_NULL_V_EDMSG(image, FAILED, "Failed to create coast distance image");
+	coast_distance_texture = ImageTexture::create_from_image(image);
+	ERR_FAIL_NULL_V_EDMSG(coast_distance_texture, FAILED, "Failed to create coast distance texture");
+	return OK;
+}
+
+void GameSingleton::_load_province_land_points() {
+	MapDefinition const& map_definition = get_definition_manager().get_map_definition();
+	const Vector2i map_dims = get_map_dims();
+	const std::span<const MapDefinition::shape_pixel_t> pixels = map_definition.get_province_shape_image();
+
+	province_land_points.assign(map_definition.get_province_definition_count() + 1, {});
+	for (int32_t y = LAND_POINT_SPACING / 2; y < map_dims.y; y += LAND_POINT_SPACING) {
+		for (int32_t x = LAND_POINT_SPACING / 2; x < map_dims.x; x += LAND_POINT_SPACING) {
+			MapDefinition::shape_pixel_t const& pixel = pixels[static_cast<size_t>(y) * map_dims.x + x];
+			const size_t province_number = pixel.province_number;
+			if (pixel.terrain != 0 && province_number < province_land_points.size()) {
+				province_land_points[province_number].push_back({ x + 0.5f, y + 0.5f });
+			}
+		}
+	}
 }
 
 TypedArray<Dictionary> GameSingleton::get_province_names() const {
@@ -607,6 +761,11 @@ godot::Error GameSingleton::_load_map_images() {
 		UtilityFunctions::push_error("Failed to create terrain texture array!");
 		err = FAILED;
 	}
+
+	if (_load_coast_distances() != OK) {
+		err = FAILED;
+	}
+	_load_province_land_points();
 
 	if (_update_colour_image() != OK) {
 		err = FAILED;

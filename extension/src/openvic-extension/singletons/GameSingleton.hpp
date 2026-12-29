@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/texture2d_array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -8,6 +10,8 @@
 #include <openvic-simulation/GameManager.hpp>
 #include <openvic-simulation/dataloader/Dataloader.hpp>
 #include <openvic-simulation/types/TypedIndices.hpp>
+
+#include "openvic-extension/utility/MapGeometry.hpp"
 
 namespace OpenVic {
 	struct Ideology;
@@ -30,6 +34,9 @@ namespace OpenVic {
 		godot::Ref<godot::ImageTexture> province_colour_texture;
 		godot::PackedByteArray province_owner_data; /* The data last sent to province_owner_texture. */
 		godot::Ref<godot::ImageTexture> province_owner_texture;
+		godot::Ref<godot::ImageTexture> coast_distance_texture;
+		/* A grid of points on the land of each province, indexed by province number. Used to place country names. */
+		std::vector<std::vector<MapGeometry::point_t>> province_land_points;
 		Mapmode const* mapmode = &Mapmode::ERROR_MAPMODE; // This should never be null, if no mapmode is set then it'll point to
 		                                                  // Mapmode::ERROR_MAPMODE
 		godot::Ref<godot::Texture2DArray> terrain_texture;
@@ -43,9 +50,12 @@ namespace OpenVic {
 
 		static godot::StringName const& _signal_gamestate_updated();
 		static godot::StringName const& _signal_mapmode_changed();
+		static godot::StringName const& _signal_province_owners_changed();
 
 		/* Update province_owner_texture if any province has changed owner. */
 		godot::Error _update_owner_image();
+		godot::Error _load_coast_distances();
+		void _load_province_land_points();
 		godot::Error _load_map_images();
 		godot::Error _load_terrain_variants();
 		godot::Error _load_flag_sheet();
@@ -143,7 +153,12 @@ namespace OpenVic {
 		/* The owner of each province, encoded in RG8 as the country's index plus 1, or 0 if the province has no owner. */
 		godot::Ref<godot::ImageTexture> get_province_owner_texture() const;
 
+		/* The distance to the nearest coast in pixels, positive in water and negative on land. */
+		godot::Ref<godot::ImageTexture> get_coast_distance_texture() const;
+
 		godot::TypedArray<godot::Dictionary> get_province_names() const;
+		/* Where to write the names of countries on the map, based on the provinces they currently own. */
+		godot::TypedArray<godot::Dictionary> get_country_names() const;
 
 		int32_t get_mapmode_count() const;
 		godot::String get_mapmode_identifier(int32_t index) const;

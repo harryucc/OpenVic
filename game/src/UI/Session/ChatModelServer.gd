@@ -24,6 +24,8 @@ const POLL_SECONDS: float = 0.5
 const IDLE_SECONDS: int = 300
 const CONTEXT_TOKENS: int = 4096
 const MAX_ANSWER_TOKENS: int = 120
+## Gemma repeats placeholders such as <unused49> when its calculations go wrong
+const BROKEN_TEXT: String = "<unused"
 
 var _state: State = State.STOPPED
 var _pid: int = -1
@@ -157,12 +159,15 @@ func _get_arguments(model: String) -> PackedStringArray:
 	]
 	var settings := ConfigFile.new()
 	settings.load(SETTINGS_FILE)
-	if settings.get_value("chat", "use_graphics_card", true):
+	# Off unless asked for: Gemma 4 wrote only broken text on an Intel Arc 140T after the first answer
+	if settings.get_value("chat", "use_graphics_card", false):
+		print("AI chat: using the graphics card")
 		arguments.append_array(["--gpu-layers", "99"])
 	else:
 		# Leave most of the processor to the game
 		@warning_ignore("integer_division")
 		var threads: int = clampi(OS.get_processor_count() / 3, 1, 8)
+		print("AI chat: using %d processor threads" % threads)
 		arguments.append_array(["--device", "none", "--threads", str(threads)])
 	return arguments
 
@@ -237,7 +242,12 @@ func _read_answer(json: String) -> String:
 		timings.get("predicted_n", 0), timings.get("predicted_ms", 0.0) / 1000.0, roundi(_longest_frame * 1000.0),
 	])
 	var content: Variant = response["choices"][0].get("message", {}).get("content")
-	return content if content is String else ""
+	if content is not String:
+		return ""
+	if content.contains(BROKEN_TEXT):
+		push_warning("AI chat: the model wrote broken text")
+		return ""
+	return content
 
 
 func _finish_request(text: String) -> void:
