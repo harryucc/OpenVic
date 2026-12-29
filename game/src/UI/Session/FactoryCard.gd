@@ -144,6 +144,8 @@ func _update_status() -> void:
 			elif _factory[&"activity"] < 0.99:
 				text = tr(&"FACTORY_REDUCED").format({ "percent": roundi(_factory[&"activity"] * 100.0) })
 				colour = BAD_COLOUR
+	if _factory[&"paid_by_capitalists"]:
+		text += "\n" + tr(&"CONSTRUCTION_PAID_BY_CAPITALISTS")
 	_status_label.text = text
 	_status_label.add_theme_color_override(&"font_color", colour)
 

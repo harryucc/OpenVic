@@ -144,6 +144,7 @@ Dictionary MenuSingleton::get_production_menu_state_info(int32_t province_number
 	static const StringName stockpile_key = "stockpile";
 
 	static const StringName construction_state_key = "construction_state";
+	static const StringName paid_by_capitalists_key = "paid_by_capitalists";
 	static const StringName construction_progress_key = "construction_progress";
 	static const StringName construction_end_date_key = "construction_end_date";
 
@@ -217,6 +218,8 @@ Dictionary MenuSingleton::get_production_menu_state_info(int32_t province_number
 
 		using enum BuildingInstance::ExpansionState;
 		factory_dict[construction_state_key] = static_cast<int32_t>(building.get_expansion_state());
+		factory_dict[paid_by_capitalists_key] =
+			building.is_expansion_in_progress() && building.get_sponsor() == project_sponsor_t::CAPITALISTS;
 		factory_dict[construction_progress_key] = static_cast<real_t>(
 			building.get_expansion_state() == Preparing
 				? building.get_construction_project().get_gathered_proportion()

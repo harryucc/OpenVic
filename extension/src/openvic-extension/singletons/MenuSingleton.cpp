@@ -485,6 +485,10 @@ String MenuSingleton::_make_building_tooltip(
 	BuildingType const& building_type = building.building_type;
 	String result = yellow + tr(convert_to<String>(building_type.get_identifier())) + colour_end;
 
+	if (building.is_expansion_in_progress() && building.get_sponsor() == project_sponsor_t::CAPITALISTS) {
+		result += "\n" + tr("CONSTRUCTION_PAID_BY_CAPITALISTS");
+	}
+
 	switch (building.get_expansion_state()) {
 	case BuildingInstance::ExpansionState::Expanding:
 		return result + "\n" + tr("CONSTRUCTION_COMPLETION_DATE") + " " + yellow +
