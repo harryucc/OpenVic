@@ -39,5 +39,13 @@ static func initialize() -> void:
 		Localisation.load_localisation(localisation_dir_path)
 
 
+## Loads OpenVic's own interface text, every .csv file in localisation/openvic. It goes into the same
+## translation as Victoria 2's English text, so it shows up in the same way whichever language is set.
+static func load_openvic_text() -> void:
+	const text_dir_path: String = "res://assets/localisation/openvic"
+	if LoadLocalisation.load_locale_dir(text_dir_path, "en_GB") != OK:
+		push_error("Error loading OpenVic text: ", text_dir_path)
+
+
 static func tr_number(num: Variant) -> String:
 	return TextServerManager.get_primary_interface().format_number(str(num))

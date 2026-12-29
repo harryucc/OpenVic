@@ -94,9 +94,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		accept_event()
 
 
-# The minimap would cover the bottom right corner of the diplomacy screen
+# The minimap would cover the bottom right corner of the nation management screens
 func _on_update_active_nation_management_screen(active_screen: NationManagement.Screen) -> void:
-	visible = active_screen != NationManagement.Screen.DIPLOMACY
+	visible = active_screen == NationManagement.Screen.NONE
 
 
 # REQUIREMENTS:

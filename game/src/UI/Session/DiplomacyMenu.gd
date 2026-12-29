@@ -28,8 +28,8 @@ const FILTER_CONTINENTS: Dictionary = {
 }
 
 const COLUMN_TITLES: PackedStringArray = [
-	"DIPLOMACY_COLUMN_COUNTRY", "DIPLOMACY_COLUMN_PRESTIGE", "DIPLOMACY_COLUMN_INDUSTRY", "DIPLOMACY_COLUMN_MILITARY",
-	"DIPLOMACY_COLUMN_TOTAL", "DIPLOMACY_COLUMN_OPINION", "DIPLOMACY_COLUMN_RELATION",
+	"DIPLOMACY_MENU_COLUMN_COUNTRY", "DIPLOMACY_MENU_COLUMN_PRESTIGE", "DIPLOMACY_MENU_COLUMN_INDUSTRY", "DIPLOMACY_MENU_COLUMN_MILITARY",
+	"DIPLOMACY_MENU_COLUMN_TOTAL", "DIPLOMACY_MENU_COLUMN_OPINION", "DIPLOMACY_MENU_COLUMN_RELATION",
 ]
 const COLUMN_SORT_KEYS: Array[StringName] = [
 	&"name", &"prestige_rank", &"industrial_rank", &"military_rank", &"total_rank", &"opinion_value", &"relation",
@@ -150,7 +150,7 @@ func _setup_buttons() -> void:
 				button.pressed.connect(_set_filter.bind(filter))
 		elif button_name == "add_wargoal":
 			button.disabled = true
-			button.set_tooltip_string("DIPLOMACY_NO_JUSTIFICATIONS_DETAIL")
+			button.set_tooltip_string("DIPLOMACY_MENU_NO_JUSTIFICATIONS_DETAIL")
 
 	# Great powers, wars, war justifications and crisis, from left to right
 	_tab_buttons.sort_custom(func(a: Control, b: Control) -> bool: return a.position.x < b.position.x)
@@ -195,8 +195,6 @@ func _setup_country_details() -> void:
 		for sibling: Node in _government_label.get_parent().get_children():
 			if not _flag and (sibling is GUIMaskedFlagButton or sibling is GUIMaskedFlag):
 				_flag = sibling
-			elif sibling is GUIIcon and sibling.get_name().contains("party"):
-				_party_icon = sibling
 			elif (
 				sibling is GUILabel and sibling.get_text().is_valid_int()
 				and sibling.position.x < _government_label.position.x and not sibling in _rank_labels
@@ -230,6 +228,17 @@ func _find_nearby_label(label: GUILabel, area: Rect2) -> GUILabel:
 		for sibling: Node in label.get_parent().get_children():
 			if sibling is GUILabel and sibling != label and area.has_point(sibling.position - label.position):
 				return sibling
+	return null
+
+
+# The coloured circle just left of the party's name
+func _find_party_icon() -> GUIIcon:
+	if _party_label:
+		for sibling: Node in _party_label.get_parent().get_children():
+			if sibling is GUIIcon:
+				var offset: Vector2 = _get_rect_in_window(sibling).get_center() - _get_rect_in_window(_party_label).position
+				if Rect2(-35, -8, 38, 32).has_point(offset) and sibling.size.x < 40:
+					return sibling
 	return null
 
 
@@ -303,8 +312,12 @@ func _create_country_tree() -> void:
 
 # Fit our own parts between the ones from the interface files
 func _update_layout() -> void:
-	if not _window or not _main_bg:
+	if not _window or not _main_bg or not _active:
 		return
+
+	if not _party_icon:
+		_party_icon = _find_party_icon()
+		_update_country_details()
 
 	var background: Rect2 = _get_rect_in_window(_main_bg)
 	var viewport_bottom: float = (
@@ -330,6 +343,10 @@ func _update_layout() -> void:
 		filter_top = filters_rect.position.y
 		filter_bottom = filters_rect.end.y
 
+	# Leave nothing of the Victoria 2 parts which ours replace, some of them are larger than the space they are in
+	_hide_replaced_elements(Rect2(left - 12, tab_top - 10, right - left + 24, filter_top - tab_top + 14))
+	_hide_replaced_elements(Rect2(left - 12, filter_bottom - 3, right - left + 24, bottom - filter_bottom + 30))
+
 	_set_rect(_tab_panel, Rect2(left, tab_top, right - left, filter_top - tab_top - 4))
 	_set_rect(_country_tree, Rect2(left, filter_bottom + 2, right - left, bottom - filter_bottom - 2))
 
@@ -342,6 +359,21 @@ func _update_layout() -> void:
 		chat_top = truce_position.y + 56
 	chat_top = minf(chat_top, bottom - MIN_CHAT_HEIGHT)
 	_set_rect(_chat_panel, Rect2(chat_left, chat_top, 315, bottom - chat_top))
+
+
+func _hide_replaced_elements(area: Rect2) -> void:
+	var is_ours := func(node: Node) -> bool:
+		for part: Node in [_tab_panel, _country_tree, _chat_panel]:
+			if node == part or part.is_ancestor_of(node):
+				return true
+		return false
+	for node: Node in _window.find_children("*", "Control", true, false):
+		var element: Control = node
+		if element == _main_bg or element in _tab_buttons or element in _filter_buttons.values() or is_ours.call(element):
+			continue
+		# Windows are often larger than what is in them, so go by the parts that can be seen
+		if element.get_class() != "Panel" and area.encloses(_get_rect_in_window(element)):
+			element.hide()
 
 
 func _get_rect_in_window(control: Control) -> Rect2:
@@ -454,7 +486,7 @@ func _update_tab() -> void:
 					"country": country,
 					"text": "%d. %s (%d)" % [country[&"total_rank"], country[&"name"], roundi(country[&"total_score"])],
 				})
-			_set_tab_message("" if entries else "DIPLOMACY_NO_COUNTRIES", "")
+			_set_tab_message("" if entries else "DIPLOMACY_MENU_NO_COUNTRIES", "")
 		Tab.WARS:
 			for country: Dictionary in _countries:
 				for enemy: String in country[&"enemies"]:
@@ -466,11 +498,11 @@ func _update_tab() -> void:
 			if entries:
 				_set_tab_message("", "")
 			else:
-				_set_tab_message("DIPLOMACY_NO_WARS", "DIPLOMACY_NO_WARS_DETAIL")
+				_set_tab_message("DIPLOMACY_MENU_NO_WARS", "DIPLOMACY_MENU_NO_WARS_DETAIL")
 		Tab.WAR_JUSTIFICATIONS:
-			_set_tab_message("DIPLOMACY_NO_JUSTIFICATIONS", "DIPLOMACY_NO_JUSTIFICATIONS_DETAIL")
+			_set_tab_message("DIPLOMACY_MENU_NO_JUSTIFICATIONS", "DIPLOMACY_MENU_NO_JUSTIFICATIONS_DETAIL")
 		Tab.CRISIS:
-			_set_tab_message("DIPLOMACY_NO_CRISIS", "DIPLOMACY_NO_CRISIS_DETAIL")
+			_set_tab_message("DIPLOMACY_MENU_NO_CRISIS", "DIPLOMACY_MENU_NO_CRISIS_DETAIL")
 
 	_tab_grid.visible = not entries.is_empty()
 	while _tab_grid.get_child_count() > entries.size():
@@ -628,12 +660,12 @@ func _update_country_details() -> void:
 		accepted_cultures.push_back(tr(culture))
 	_set_label(_accepted_cultures_label, ", ".join(accepted_cultures))
 
-	_set_countries_label(_enemies_label, "DIPLOMACY_AT_WAR_WITH", country[&"enemies"])
-	_set_countries_label(_allies_label, "DIPLOMACY_ALLIED_WITH", info[&"allies"])
+	_set_countries_label(_enemies_label, "DIPLOMACY_MENU_AT_WAR_WITH", country[&"enemies"])
+	_set_countries_label(_allies_label, "DIPLOMACY_MENU_ALLIED_WITH", info[&"allies"])
 	if info[&"overlords"].is_empty() and not info[&"subjects"].is_empty():
-		_set_countries_label(_protected_label, "DIPLOMACY_PROTECTS", info[&"subjects"])
+		_set_countries_label(_protected_label, "DIPLOMACY_MENU_PROTECTS", info[&"subjects"])
 	else:
-		_set_countries_label(_protected_label, "DIPLOMACY_PROTECTED_BY", info[&"overlords"])
+		_set_countries_label(_protected_label, "DIPLOMACY_MENU_PROTECTED_BY", info[&"overlords"])
 
 	if info[&"is_ai"] and not country[&"is_player"]:
 		_chat_panel.set_country({
@@ -672,7 +704,7 @@ func _set_countries_label(label: GUILabel, title_key: String, countries: PackedS
 			text += GUILabel.get_flag_marker() + countries[index]
 		names.push_back(_get_country_name(countries[index]))
 	if countries.is_empty():
-		text += tr(&"DIPLOMACY_NOBODY")
+		text += tr(&"DIPLOMACY_MENU_NOBODY")
 	elif countries.size() > MAX_FLAGS:
 		text += " +%d" % (countries.size() - MAX_FLAGS)
 	else:
