@@ -30,6 +30,11 @@
 			<description>
 			</description>
 		</method>
+		<method name="get_unit_changes">
+			<return type="Dictionary" />
+			<description>
+			</description>
+		</method>
 		<method name="get_units">
 			<return type="Dictionary[]" />
 			<description>

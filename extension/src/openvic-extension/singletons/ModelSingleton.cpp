@@ -1,5 +1,6 @@
 #include "ModelSingleton.hpp"
 
+#include <cmath>
 #include <numbers>
 #include <span>
 
@@ -20,6 +21,7 @@ using namespace OpenVic;
 
 void ModelSingleton::_bind_methods() {
 	OV_BIND_METHOD(ModelSingleton::get_units);
+	OV_BIND_METHOD(ModelSingleton::get_unit_changes);
 	OV_BIND_METHOD(ModelSingleton::get_cultural_gun_model, { "culture" });
 	OV_BIND_METHOD(ModelSingleton::get_cultural_helmet_model, { "culture" });
 	OV_BIND_METHOD(ModelSingleton::get_flag_model, { "floating" });
@@ -203,6 +205,25 @@ Dictionary ModelSingleton::get_model_dict(GFX::Actor const& actor) {
 	return dict;
 }
 
+template<unit_branch_t Branch>
+ModelSingleton::shown_unit_t ModelSingleton::get_shown_unit(
+	std::span<const std::reference_wrapper<UnitInstanceGroupBranched<Branch>>> units
+) {
+	if (units.empty()) {
+		return {};
+	}
+	UnitInstanceGroup const& unit = units.back().get();
+	if (unit.get_display_unit_type() == nullptr) {
+		return {};
+	}
+	return {
+		.id = unit.unique_id,
+		.type = unit.get_display_unit_type(),
+		.country = &unit.get_country(),
+		.next_province = unit.is_moving() ? &unit.get_path().front().get() : nullptr
+	};
+}
+
 /* Returns false if an error occurs while trying to add a unit model for the province, true otherwise.
  * Returning true doesn't necessarily mean a unit was added, e.g. when units is empty. */
 template<unit_branch_t Branch>
@@ -214,6 +235,9 @@ bool ModelSingleton::add_unit_dict(
 	GameSingleton const* game_singleton = GameSingleton::get_singleton();
 	ERR_FAIL_NULL_V(game_singleton, false);
 
+	static const StringName id_key = "id";
+	static const StringName appearance_key = "appearance";
+	static const StringName moving_key = "moving";
 	static const StringName culture_key = "culture";
 	static const StringName model_key = "model";
 	static const StringName mount_model_key = "mount_model";
@@ -294,6 +318,14 @@ bool ModelSingleton::add_unit_dict(
 
 	Dictionary dict;
 
+	dict[id_key] = static_cast<int64_t>(unit.unique_id);
+
+	// Units with the same appearance can use the same model
+	dict[appearance_key] = Vector2i(
+		static_cast<int32_t>(type_safe::get(display_unit_type->unit_type_index)),
+		static_cast<int32_t>(type_safe::get(country_definition.index))
+	);
+
 	dict[culture_key] = convert_to<String>(graphical_culture_type.get_identifier());
 
 	dict[model_key] = get_model_dict(*actor);
@@ -326,7 +358,19 @@ bool ModelSingleton::add_unit_dict(
 
 	dict[position_key] = game_singleton->normalise_map_position(unit.get_location().province_definition.get_unit_position());
 
-	if (display_unit_type->unit_category != UnitType::unit_category_t::INFANTRY) {
+	if (unit.is_moving()) {
+		dict[moving_key] = true;
+
+		// Face the next province. Models without rotation face down the map.
+		const fvec2_t from = unit.get_location().province_definition.get_unit_position();
+		const fvec2_t to = unit.get_path().front().get().province_definition.get_unit_position();
+		const float map_width = static_cast<float>(game_singleton->get_map_width());
+		float x = static_cast<float>(to.x - from.x);
+		if (std::abs(x) > map_width / 2) {
+			x -= std::copysign(map_width, x);
+		}
+		dict[rotation_key] = std::atan2(x, static_cast<float>(to.y - from.y));
+	} else if (display_unit_type->unit_category != UnitType::unit_category_t::INFANTRY) {
 		dict[rotation_key] = -0.25f * std::numbers::pi_v<float>;
 	}
 
@@ -341,22 +385,62 @@ bool ModelSingleton::add_unit_dict(
 }
 
 TypedArray<Dictionary> ModelSingleton::get_units() {
+	static const StringName units_key = "units";
+
+	shown_units.clear();
+	return get_unit_changes()[units_key];
+}
+
+Dictionary ModelSingleton::get_unit_changes() {
+	static const StringName units_key = "units";
+	static const StringName removed_key = "removed";
+
+	TypedArray<Dictionary> units;
+	PackedInt64Array removed;
+	Dictionary changes;
+	changes[units_key] = units;
+	changes[removed_key] = removed;
+
 	GameSingleton const* game_singleton = GameSingleton::get_singleton();
-	ERR_FAIL_NULL_V(game_singleton, {});
+	ERR_FAIL_NULL_V(game_singleton, changes);
 	InstanceManager const* instance_manager = game_singleton->get_instance_manager();
-	ERR_FAIL_NULL_V(instance_manager, {});
+	ERR_FAIL_NULL_V(instance_manager, changes);
 
-	TypedArray<Dictionary> ret;
+	const forwardable_span<const ProvinceInstance> provinces = instance_manager->get_map_instance().get_province_instances();
+	shown_units.resize(provinces.size());
 
-	for (ProvinceInstance const& province : instance_manager->get_map_instance().get_province_instances()) {
-		if (province.province_definition.is_water()) {
-			if (!add_unit_dict(std::span { province.get_navies() }, ret)) {
+	// Units which went to another province are in both lists, those in still_shown keep their model
+	std::vector<unique_id_t> no_longer_here;
+	ordered_set<unique_id_t> still_shown;
+
+	for (size_t index = 0; index < provinces.size(); ++index) {
+		ProvinceInstance const& province = provinces[index];
+		const bool is_water = province.province_definition.is_water();
+		const shown_unit_t shown_unit = is_water
+			? get_shown_unit(std::span { province.get_navies() })
+			: get_shown_unit(std::span { province.get_armies() });
+		shown_unit_t& last_shown_unit = shown_units[index];
+		if (shown_unit == last_shown_unit) {
+			continue;
+		}
+
+		if (last_shown_unit.id != 0) {
+			no_longer_here.push_back(last_shown_unit.id);
+		}
+		last_shown_unit = shown_unit;
+		if (shown_unit.id == 0) {
+			continue;
+		}
+		still_shown.emplace(shown_unit.id);
+
+		if (is_water) {
+			if (!add_unit_dict(std::span { province.get_navies() }, units)) {
 				UtilityFunctions::push_error(
 					"Error adding navy to province \"", convert_to<String>(province.get_identifier()), "\""
 				);
 			}
 		} else {
-			if (!add_unit_dict(std::span { province.get_armies() }, ret)) {
+			if (!add_unit_dict(std::span { province.get_armies() }, units)) {
 				UtilityFunctions::push_error(
 					"Error adding army to province \"", convert_to<String>(province.get_identifier()), "\""
 				);
@@ -366,7 +450,14 @@ TypedArray<Dictionary> ModelSingleton::get_units() {
 		// TODO - land units in ships
 	}
 
-	return ret;
+	for (const unique_id_t id : no_longer_here) {
+		if (!still_shown.contains(id)) {
+			removed.push_back(static_cast<int64_t>(id));
+		}
+	}
+	changes[removed_key] = removed;
+
+	return changes;
 }
 
 Dictionary ModelSingleton::get_cultural_gun_model(String const& culture) {

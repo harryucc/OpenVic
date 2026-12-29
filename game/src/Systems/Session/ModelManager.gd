@@ -5,12 +5,68 @@ const MODEL_SCALE: float = 1.0 / 256.0
 
 @export var _map_view: MapView
 
+# Unit id - { model: Node3D, flag: UnitModel or null, appearance: Vector2i }
+var _units: Dictionary
+
 
 func generate_units() -> void:
 	XACLoader.setup_flag_shader()
 
 	for unit: Dictionary in ModelSingleton.get_units():
 		_generate_unit(unit)
+
+	GameSingleton.gamestate_updated.connect(_update_units)
+	visibility_changed.connect(_update_units)
+
+
+func _update_units() -> void:
+	# Whatever changes while the models are hidden is caught up on once they're shown
+	if not is_visible_in_tree():
+		return
+	const removed_key: StringName = &"removed"
+	const units_key: StringName = &"units"
+	const id_key: StringName = &"id"
+	const appearance_key: StringName = &"appearance"
+
+	var changes: Dictionary = ModelSingleton.get_unit_changes()
+	for id: int in changes[removed_key]:
+		_remove_unit(id)
+	for unit: Dictionary in changes[units_key]:
+		var id: int = unit[id_key]
+		if id in _units and _units[id][appearance_key] == unit[appearance_key]:
+			_place_unit(unit)
+		else:
+			_remove_unit(id)
+			_generate_unit(unit)
+
+
+func _remove_unit(id: int) -> void:
+	if id in _units:
+		_units[id][&"model"].queue_free()
+		_units.erase(id)
+
+
+# Moves and turns the model, but leaves the flag as it is
+func _place_unit(unit_dict: Dictionary) -> void:
+	var unit: Dictionary = _units[unit_dict[&"id"]]
+	var model: Node3D = unit[&"model"]
+	var flag_model: Node3D = unit[&"flag"]
+	var unit_rotation: float = unit_dict.get(&"rotation", 0.0)
+
+	model.rotation = Vector3(0, PI + unit_rotation, 0)
+	if flag_model:
+		flag_model.rotation = Vector3(0, -unit_rotation, 0)
+	model.set_position(_map_view._map_to_world_coords(unit_dict[&"position"]) + Vector3(0, 0.1 * MODEL_SCALE, 0))
+
+	if model is UnitModel:
+		var anim: UnitModel.Anim = UnitModel.Anim.IDLE
+		if unit_dict.get(&"moving", false):
+			anim = UnitModel.Anim.MOVE
+		if model.current_anim != anim:
+			model.current_anim = anim
+		# Not every model can move
+		if model.current_anim == UnitModel.Anim.NONE:
+			model.current_anim = UnitModel.Anim.IDLE
 
 
 func _generate_unit(unit_dict: Dictionary) -> void:
@@ -20,8 +76,6 @@ func _generate_unit(unit_dict: Dictionary) -> void:
 	const mount_attach_node_key: StringName = &"mount_attach_node"
 	const flag_index_key: StringName = &"flag_index"
 	const flag_floating_key: StringName = &"flag_floating"
-	const position_key: StringName = &"position"
-	const rotation_key: StringName = &"rotation"
 	const primary_colour_key: StringName = &"primary_colour"
 	const secondary_colour_key: StringName = &"secondary_colour"
 	const tertiary_colour_key: StringName = &"tertiary_colour"
@@ -43,29 +97,26 @@ func _generate_unit(unit_dict: Dictionary) -> void:
 			else:
 				mount_model.free()
 
-	var rotation: float = unit_dict.get(rotation_key, 0.0)
-
+	var flag_model: UnitModel = null
 	var flag_dict: Dictionary = ModelSingleton.get_flag_model(unit_dict.get(flag_floating_key, false))
 	if flag_dict:
-		var flag_model: UnitModel = _generate_model(flag_dict, "", true)
+		flag_model = _generate_model(flag_dict, "", true)
 		if flag_model:
 			flag_model.set_flag_index(unit_dict[flag_index_key])
 			flag_model.current_anim = UnitModel.Anim.IDLE
 			flag_model.scale /= model.scale
-			flag_model.rotate_y(-rotation)
 
 			model.add_child(flag_model)
 
 	model.scale *= MODEL_SCALE
-	model.rotate_y(PI + rotation)
-	model.set_position(_map_view._map_to_world_coords(unit_dict[position_key]) + Vector3(0, 0.1 * MODEL_SCALE, 0))
 
 	if model is UnitModel:
-		model.current_anim = UnitModel.Anim.IDLE
-
 		model.primary_colour = unit_dict[primary_colour_key]
 		model.secondary_colour = unit_dict[secondary_colour_key]
 		model.tertiary_colour = unit_dict[tertiary_colour_key]
+
+	_units[unit_dict[&"id"]] = { &"model": model, &"flag": flag_model, &"appearance": unit_dict[&"appearance"] }
+	_place_unit(unit_dict)
 
 	add_child(model)
 

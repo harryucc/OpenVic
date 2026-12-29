@@ -9,6 +9,10 @@ render_mode unshaded;
 
 // Province colour texture
 uniform sampler2D province_colour_tex: repeat_enable, filter_nearest;
+// Province owner texture: country index plus 1 as a (lower byte, upper byte) pair, or 0 if unowned
+uniform sampler2D province_owner_tex: repeat_enable, filter_nearest;
+// Whether to draw lines along the borders between countries
+uniform bool draw_country_borders;
 // Index of the mouse over the map mesh
 uniform uint hover_index;
 // Index of the currently selected province
@@ -126,11 +130,77 @@ vec3 mix_overlay(const vec3 overlay_colour, const vec3 base_colour) {
 	);
 }
 
+// Calculate how much of the current pixel is covered by a border line between two countries, from 0 to 1.
+// pixel_size is the size of a screen pixel, measured in map pixels.
+float get_country_border(const vec2 uv, const vec2 map_size, const float pixel_size) {
+	const float LINE_HALF_WIDTH = 1.4; // In screen pixels
+	const float MIN_HALF_WIDTH = 0.08; // In map pixels, so that lines get thicker when zoomed in very close
+	const float MAX_HALF_WIDTH = 1.2; // In map pixels, limited by the 3x3 neighbourhood sampled below
+
+	vec2 map_pos = uv * map_size;
+	vec2 centre = floor(map_pos) + 0.5;
+
+	uvec3 centre_data = read_uvec3(centre / map_size);
+	// Terrain index 0 is water, which has no country borders
+	if (centre_data.z == 0u) {
+		return 0.0;
+	}
+	vec2 centre_owner = texelFetch(province_owner_tex, ivec2(centre_data.xy), 0).rg;
+
+	// Quadratic B-spline weights of the 3 nearest columns (x) and rows (y) of map pixels. Smoothing ownership
+	// like this turns the jagged edges of the map pixels into smooth lines.
+	vec2 offset = map_pos - centre;
+	vec2 weights[3];
+	weights[0] = 0.5 * (0.5 - offset) * (0.5 - offset);
+	weights[1] = 0.75 - offset * offset;
+	weights[2] = 0.5 * (0.5 + offset) * (0.5 + offset);
+
+	float same_weight = weights[1].x * weights[1].y;
+	float other_weight = 0.0;
+	for (int y = 0; y < 3; y++) {
+		for (int x = 0; x < 3; x++) {
+			if (x == 1 && y == 1) {
+				continue;
+			}
+			vec2 neighbour = centre + vec2(float(x - 1), float(y - 1));
+			// The map wraps around horizontally, but not vertically
+			neighbour.y = clamp(neighbour.y, 0.5, map_size.y - 0.5);
+			uvec3 data = read_uvec3(neighbour / map_size);
+			if (data.z == 0u) {
+				continue;
+			}
+			float weight = weights[x].x * weights[y].y;
+			if (data.xy == centre_data.xy || texelFetch(province_owner_tex, ivec2(data.xy), 0).rg == centre_owner) {
+				same_weight += weight;
+			} else {
+				other_weight += weight;
+			}
+		}
+	}
+	if (other_weight == 0.0) {
+		return 0.0;
+	}
+
+	// 0.5 on the border, going up to 1 at 1.5 map pixels away from it
+	float fraction = other_weight / (same_weight + other_weight);
+	fraction = max(fraction, 1.0 - fraction);
+	// Distance to the border in map pixels, from inverting the (integrated) weights of a straight border
+	float border_distance = fraction < 0.8333
+		? (fraction - 0.5) * 1.4
+		: 1.5 - pow(6.0 * (1.0 - fraction), 1.0 / 3.0);
+
+	float half_width = clamp(LINE_HALF_WIDTH * pixel_size, MIN_HALF_WIDTH, MAX_HALF_WIDTH);
+	float softness = min(0.5 * pixel_size, 0.4);
+	return 1.0 - smoothstep(half_width - softness, half_width + softness, border_distance);
+}
+
 // Calculate map colour at specified UV coordinates, combining terrain, province base and stripe colour,
 // parchment overlay, and highlighting the result if it is a hovered over and/or selected province.
 vec3 get_map_colour(vec2 uv) {
 	vec2 map_size = vec2(textureSize(province_shape_tex, 0).xy) * province_shape_subdivisions;
 	vec2 uv_map_pixels = fma(uv, map_size, vec2(0.5));
+	// Size of a screen pixel in map pixels
+	float pixel_size = 0.5 * (length(dFdx(uv_map_pixels)) + length(dFdy(uv_map_pixels)));
 	// Offset of uv_map_pixels from the top left corner of the current pixel
 	vec2 pixel_offset = fract(uv_map_pixels);
 
@@ -187,6 +257,14 @@ vec3 get_map_colour(vec2 uv) {
 	const vec3 highlight_colour = vec3(1.0);
 	vec3 highlighted_colour = mix(final_colour, highlight_colour, colours.highlight_mix_val);
 
+	if (draw_country_borders) {
+		const vec3 border_colour = vec3(0.09, 0.06, 0.05);
+		const float border_opacity = 0.85;
+		highlighted_colour = mix(
+			highlighted_colour, border_colour, border_opacity * get_country_border(uv, map_size, pixel_size)
+		);
+	}
+
 	return highlighted_colour;
 }
 
@@ -201,7 +279,7 @@ vec3 srgb_to_linear(vec3 srgb) {
 
 void fragment() {
 
-	// TODO - add borders, coastlines, rivers, fog of war
+	// TODO - add province borders, coastlines, rivers, fog of war
 
 	ALBEDO = srgb_to_linear(get_map_colour(UV));
 }

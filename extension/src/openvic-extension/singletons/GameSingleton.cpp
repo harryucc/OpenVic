@@ -82,6 +82,7 @@ void GameSingleton::_bind_methods() {
 	OV_BIND_METHOD(GameSingleton::get_province_shape_image_subdivisions);
 	OV_BIND_METHOD(GameSingleton::get_province_shape_texture);
 	OV_BIND_METHOD(GameSingleton::get_province_colour_texture);
+	OV_BIND_METHOD(GameSingleton::get_province_owner_texture);
 
 	OV_BIND_METHOD(GameSingleton::get_province_names);
 
@@ -379,6 +380,10 @@ Ref<ImageTexture> GameSingleton::get_province_colour_texture() const {
 	return province_colour_texture;
 }
 
+Ref<ImageTexture> GameSingleton::get_province_owner_texture() const {
+	return province_owner_texture;
+}
+
 godot::Error GameSingleton::_update_colour_image() {
 	MapDefinition const& map_definition = get_definition_manager().get_map_definition();
 	ERR_FAIL_COND_V_MSG(
@@ -427,7 +432,53 @@ godot::Error GameSingleton::_update_colour_image() {
 	} else {
 		province_colour_texture->update(province_colour_image);
 	}
-	return err;
+
+	const godot::Error owner_err = _update_owner_image();
+	return err != OK ? err : owner_err;
+}
+
+godot::Error GameSingleton::_update_owner_image() {
+	/* Same layout as the province colour image, but with a single pixel per province. */
+	static constexpr int32_t OWNER_IMAGE_WIDTH = 1 << (sizeof(ProvinceDefinition::index_t) * CHAR_BIT / 2);
+	static constexpr int32_t BYTES_PER_PROVINCE = 2;
+	const int32_t owner_image_height =
+		(get_definition_manager().get_map_definition().get_province_definition_count() + OWNER_IMAGE_WIDTH) / OWNER_IMAGE_WIDTH;
+
+	PackedByteArray owner_data;
+	ERR_FAIL_COND_V(owner_data.resize(OWNER_IMAGE_WIDTH * owner_image_height * BYTES_PER_PROVINCE) != OK, FAILED);
+	owner_data.fill(0);
+
+	InstanceManager const* instance_manager = get_instance_manager();
+	if (instance_manager != nullptr) {
+		uint8_t* const owner_bytes = owner_data.ptrw();
+		for (ProvinceInstance const& province : instance_manager->get_map_instance().get_province_instances()) {
+			CountryInstance const* const owner = province.get_owner();
+			if (owner != nullptr) {
+				/* 0 is reserved for provinces without an owner. */
+				const uint32_t owner_number = static_cast<uint32_t>(type_safe::get(owner->index)) + 1;
+				uint8_t* const target = owner_bytes + province.province_definition.get_province_number() * BYTES_PER_PROVINCE;
+				target[0] = owner_number & 0xFF;
+				target[1] = (owner_number >> 8) & 0xFF;
+			}
+		}
+	}
+
+	/* Provinces rarely change owner, so most of the time there is nothing to send to the GPU. */
+	if (province_owner_texture.is_valid() && owner_data == province_owner_data) {
+		return OK;
+	}
+
+	const Ref<Image> owner_image =
+		Image::create_from_data(OWNER_IMAGE_WIDTH, owner_image_height, false, Image::FORMAT_RG8, owner_data);
+	ERR_FAIL_NULL_V_EDMSG(owner_image, FAILED, "Failed to create province owner image");
+	if (province_owner_texture.is_null()) {
+		province_owner_texture = ImageTexture::create_from_image(owner_image);
+		ERR_FAIL_NULL_V_EDMSG(province_owner_texture, FAILED, "Failed to create province owner texture");
+	} else {
+		province_owner_texture->update(owner_image);
+	}
+	province_owner_data = owner_data;
+	return OK;
 }
 
 TypedArray<Dictionary> GameSingleton::get_province_names() const {

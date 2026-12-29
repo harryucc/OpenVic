@@ -1,0 +1,19 @@
+ARMY_NO_ROUTE;No route there
+ARMY_LEADER;Led by {name}
+ARMY_NO_LEADER;No leader
+ARMY_MEN;{count} men
+ARMY_SHIPS;Ships: {count}
+ARMY_STATUS;{size}, organisation {organisation}, strength {strength}
+ARMY_STANDING;In {location}
+ARMY_MOVING;In {location}, moving to {destination}, arrives {date}
+ARMY_UNIT;{name} ({type}), organisation {organisation}, strength {strength}
+ARMY_SEVERAL;{count} selected
+ARMY_SEVERAL_HINT;Click one to select only that one.
+ARMY_GROUP;{name}: {size}, {location}
+ARMY_SPLIT;Split in half
+ARMY_SPLIT_TOOLTIP;Moves half of the units into a new army or fleet in the same place.
+ARMY_DETACH;Split off ticked
+ARMY_DETACH_TOOLTIP;Moves the ticked units into a new army or fleet in the same place.
+ARMY_MERGE;Merge
+ARMY_MERGE_TOOLTIP;Joins the selected ones which are in the same place.
+ARMY_STOP;Stop

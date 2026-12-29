@@ -76,6 +76,8 @@ namespace OpenVic {
 		void set_good_trade_order(int32_t good_index, bool is_selling, GUIScrollbar const* amount_slider) const;
 
 		// Diplomacy
+		// Changes what the given country thinks of the player's country, and their relation
+		void change_relation_of(godot::String const& country_identifier, int32_t change) const;
 
 		// Military
 		// Argument true for general, false for admiral

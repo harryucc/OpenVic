@@ -4,6 +4,8 @@ extends RefCounted
 const param_province_shape_tex: StringName = &"province_shape_tex"
 const param_province_shape_subdivisions: StringName = &"province_shape_subdivisions"
 const param_province_colour_tex: StringName = &"province_colour_tex"
+const param_province_owner_tex: StringName = &"province_owner_tex"
+const param_draw_country_borders: StringName = &"draw_country_borders"
 const param_hover_index: StringName = &"hover_index"
 const param_selected_index: StringName = &"selected_index"
 const param_parchment_mix: StringName = &"parchment_mix"
@@ -92,6 +94,15 @@ func set_up_shader(material: Material, add_cosmetic_textures: bool) -> Error:
 			GameSingleton.get_province_colour_texture(),
 		) != OK:
 			push_error("Failed to set province colour shader texture!")
+			ret = FAILED
+
+		# Province owner texture
+		if _set_shader_texture(
+			shader_material,
+			param_province_owner_tex,
+			GameSingleton.get_province_owner_texture(),
+		) != OK:
+			push_error("Failed to set province owner shader texture!")
 			ret = FAILED
 
 		# Terrain texture
