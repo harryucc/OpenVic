@@ -282,6 +282,12 @@ namespace OpenVic {
 		/* Array of GFXPieChartTexture::godot_pie_chart_data_t. */
 		godot::TypedArray<godot::Array> get_population_menu_distribution_info() const;
 
+		/* PRODUCTION MENU */
+		/* Every state of the player's country, with a summary of its factories. */
+		godot::TypedArray<godot::Dictionary> get_production_menu_state_list() const;
+		/* The factories of the state which the province is in, and what else could be built there. */
+		godot::Dictionary get_production_menu_state_info(int32_t province_number) const;
+
 		/* TRADE MENU */
 		godot::Dictionary get_trade_menu_good_categories_info() const;
 		godot::Dictionary get_trade_menu_trade_details_info(

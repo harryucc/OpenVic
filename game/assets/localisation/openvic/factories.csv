@@ -1,0 +1,41 @@
+;; The production screen
+FACTORY_SCREEN_TITLE;Factories
+FACTORY_COLUMN_STATE;State
+FACTORY_COLUMN_LEVELS;Levels
+FACTORY_COLUMN_WORKERS;Workers
+FACTORY_COLUMN_UNEMPLOYED;Jobless
+FACTORY_COLUMN_PROFIT;Profit
+FACTORY_NONE;There are no factories in this state.
+FACTORY_TITLE;{name}, level {level}
+FACTORY_WORKERS;Workers: {count} of {max}
+FACTORY_GOODS;Made {output} {good} yesterday. In stock / needed per day: {inputs}
+FACTORY_PROFIT;Profit per day: {profit}, cash: {budget}
+FACTORY_MONEY_TOOLTIP;Yesterday\nSales: {revenue}\nGoods used: {inputs}\nMinimum wages: {wages}\nSubsidies: {subsidies}\n\nProfit is the average of a week. What the factory doesn't need goes to its workers and owners.
+FACTORY_GATHERING;Gathering building goods: {percent}%
+FACTORY_BUILDING;Finished on {date}
+FACTORY_IS_CLOSED;Closed
+FACTORY_LACKS_INPUTS;Can't get enough goods
+FACTORY_REDUCED;Loses money, running at {percent}%
+FACTORY_EXPAND;Expand
+FACTORY_OPEN;Open
+FACTORY_CLOSE;Close
+FACTORY_CLOSE_TOOLTIP;A closed factory has no workers and buys nothing.
+FACTORY_SUBSIDISE;Subsidise
+FACTORY_STOP_SUBSIDIES;Stop subsidies
+FACTORY_SUBSIDISE_TOOLTIP;The treasury pays for goods and wages when the factory can't.
+FACTORY_PRIORITY;Priority: {priority}
+FACTORY_PRIORITY_TOOLTIP;Factories with a higher priority hire first.
+FACTORY_DESTROY;Destroy
+FACTORY_CANCEL;Cancel
+FACTORY_CONFIRM;Click again to confirm
+FACTORY_COST_GOODS;Building goods:
+FACTORY_COST_MONEY;First supplies, paid straight away:
+FACTORY_BUILD_TITLE;Build a factory
+FACTORY_BUILD_NOTE;The margin is a guess from today's prices.
+FACTORY_BUILD_OPTION;{name} ({good}), cost about {cost}, margin {margin}
+FACTORY_NOTHING_TO_BUILD;No other factory can be built here. New types come from technologies.
+FACTORY_COLONIAL_STATE;Factories can't be built in colonies.
+FACTORY_PARTY_FORBIDS_BUILDING;Your ruling party doesn't let the government build factories.
+FACTORY_STATE_FULL;A state can have at most 8 factories.
+FACTORY_DAILY_NEEDS;Needs per day and level:
+FACTORY_WORKERS_PER_LEVEL;Workers per level: {count}

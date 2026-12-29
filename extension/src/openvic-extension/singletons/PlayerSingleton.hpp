@@ -53,6 +53,13 @@ namespace OpenVic {
 
 		// Production
 		void expand_selected_province_building(int32_t building_index) const;
+		// These work on the factory of the given type in the state which the province is in
+		void build_factory(int32_t province_number, int32_t building_type_index) const;
+		void expand_factory(int32_t province_number, int32_t building_type_index) const;
+		void destroy_factory(int32_t province_number, int32_t building_type_index) const;
+		void set_factory_closed(int32_t province_number, int32_t building_type_index, bool closed) const;
+		void set_factory_subsidised(int32_t province_number, int32_t building_type_index, bool subsidised) const;
+		void set_factory_priority(int32_t province_number, int32_t building_type_index, int32_t priority) const;
 
 		// Budget
 		void set_administration_spending_slider_value(fixed_point_t const value) const;
