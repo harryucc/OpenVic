@@ -65,11 +65,15 @@ namespace OpenVic {
 			return game_manager.get_definition_manager();
 		}
 
-		inline constexpr InstanceManager* get_instance_manager() {
+		inline void await_background_tick() const {
+			game_manager.await_background_tick();
+		}
+
+		inline InstanceManager* get_instance_manager() {
 			return game_manager.get_instance_manager();
 		}
 
-		inline constexpr InstanceManager const* get_instance_manager() const {
+		inline InstanceManager const* get_instance_manager() const {
 			return game_manager.get_instance_manager();
 		}
 

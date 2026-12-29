@@ -88,6 +88,16 @@ void PlayerSingleton::reset_player_singleton() {
 }
 
 // Player country
+CountryInstance* PlayerSingleton::get_player_country() {
+	GameSingleton::get_singleton()->await_background_tick();
+	return player_country;
+}
+
+CountryInstance const* PlayerSingleton::get_player_country() const {
+	GameSingleton::get_singleton()->await_background_tick();
+	return player_country;
+}
+
 void PlayerSingleton::set_player_country(CountryInstance* new_player_country) {
 	if (OV_unlikely(player_country == new_player_country)) {
 		return;

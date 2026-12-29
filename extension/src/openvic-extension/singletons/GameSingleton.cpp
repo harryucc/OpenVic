@@ -125,7 +125,7 @@ GameSingleton::~GameSingleton() {
 }
 
 void GameSingleton::setup_logger() {
-	spdlog::sink_ptr godot_sink = std::make_shared<spdlog::sinks::callback_sink_st>([](spdlog::details::log_msg const& msg) {
+	spdlog::sink_ptr godot_sink = std::make_shared<spdlog::sinks::callback_sink_mt>([](spdlog::details::log_msg const& msg) {
 		std::string_view payload { msg.payload.begin(), msg.payload.end() };
 
 		switch (msg.level) {
