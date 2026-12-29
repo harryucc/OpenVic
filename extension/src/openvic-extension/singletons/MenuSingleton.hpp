@@ -19,6 +19,7 @@
 #include "openvic-extension/components/overview/TopBar.hpp"
 
 namespace OpenVic {
+	struct BuildingInstance;
 	struct CountryInstance;
 	struct State;
 	struct ProvinceInstance;
@@ -188,6 +189,12 @@ namespace OpenVic {
 		/* The goal, research and savings pressure of an AI country, empty for the player's country. */
 		godot::String _make_country_ai_tooltip(CountryInstance const& country) const;
 		godot::String _make_mobilisation_impact_tooltip() const;
+
+		/* What the next level costs and why it can't be started, or how far the current construction is. */
+		godot::String _make_building_tooltip(
+			ProvinceInstance const& province, BuildingInstance const& building, CountryInstance* player_country
+		) const;
+		godot::TypedArray<godot::Dictionary> _make_buildings_dict_array(ProvinceInstance const& province) const;
 
 	protected:
 		static void _bind_methods();
