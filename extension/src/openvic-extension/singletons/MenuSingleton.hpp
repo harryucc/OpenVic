@@ -307,6 +307,12 @@ namespace OpenVic {
 		}
 		static float calculate_trade_menu_stockpile_cutoff_amount(GUIScrollbar const* slider);
 
+		/* DIPLOMACY MENU */
+		/* Every existing country, with its relation to the player's country. */
+		godot::TypedArray<godot::Dictionary> get_diplomacy_menu_country_list() const;
+		/* Everything about one country which isn't already in the list. */
+		godot::Dictionary get_diplomacy_menu_country_info(godot::String const& country_identifier) const;
+
 		/* MILITARY MENU */
 		godot::Dictionary make_leader_dict(LeaderInstance const& leader);
 		template<unit_branch_t Branch>
