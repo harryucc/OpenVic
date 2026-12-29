@@ -449,9 +449,14 @@ class BuildingSlot:
 		const building_info_start_date_key: StringName = &"start_date"
 		const building_info_end_date_key: StringName = &"end_date"
 		const building_info_expansion_progress_key: StringName = &"expansion_progress"
+		const building_info_can_expand_key: StringName = &"can_expand"
+		const building_info_tooltip_key: StringName = &"tooltip"
+
+		var tooltip: String = info.get(building_info_tooltip_key, "")
 
 		if _building_icon:
 			_building_icon.set_icon_index(info.get(building_info_level_key, 0) + 1)
+			_building_icon.set_tooltip_string(tooltip)
 
 		var expansion_state: int = info.get(
 			building_info_expansion_state_key,
@@ -461,10 +466,12 @@ class BuildingSlot:
 
 		if _expand_button:
 			_expand_button.visible = not expansion_in_progress
-			_expand_button.disabled = expansion_state != ExpansionState.CanExpand
+			_expand_button.disabled = not info.get(building_info_can_expand_key, false)
+			_expand_button.set_tooltip_string(tooltip)
 
 		if _expanding_icon:
 			_expanding_icon.visible = expansion_in_progress
+			_expanding_icon.set_tooltip_string(tooltip)
 
 		if _expanding_progress_bar:
 			_expanding_progress_bar.visible = expansion_in_progress

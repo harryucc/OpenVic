@@ -7,6 +7,8 @@
 #include <openvic-simulation/core/object/Colour.hpp>
 #include <openvic-simulation/core/object/FixedPoint.hpp>
 #include <openvic-simulation/core/object/FixedPoint/Math.hpp>
+#include <openvic-simulation/economy/BuildingType.hpp>
+#include <openvic-simulation/economy/ConstructionProject.hpp>
 #include <openvic-simulation/economy/GoodDefinition.hpp>
 #include <openvic-simulation/modifier/Modifier.hpp>
 #include <openvic-simulation/politics/PartyPolicy.hpp>
@@ -420,8 +422,116 @@ void MenuSingleton::hide_tooltip() {
 
 /* PROVINCE OVERVIEW PANEL */
 
-static TypedArray<Dictionary> _make_buildings_dict_array(ProvinceInstance const* province) {
-	std::span<const BuildingInstance> buildings = province->get_buildings();
+static ModifierEffectCache const& _get_modifier_effect_cache() {
+	return GameSingleton::get_singleton()->get_definition_manager().get_modifier_manager().get_modifier_effect_cache();
+}
+
+static bool _can_country_expand_building(
+	ProvinceInstance const& province, BuildingInstance const& building, CountryInstance const* country
+) {
+	const building_level_t next_level = building.get_level() + building_level_t(1);
+	return country != nullptr
+		&& building.get_expansion_state() == BuildingInstance::ExpansionState::CanExpand
+		&& building.building_type.can_be_built_in(_get_modifier_effect_cache(), next_level, *country, province)
+		&& building.building_type.get_money_cost(next_level) <= country->get_cash_stockpile().load();
+}
+
+/* The first reason which stops the country from expanding the building, empty if there is none. */
+static StringName _get_cannot_expand_reason(
+	ProvinceInstance const& province, BuildingInstance const& building, CountryInstance const& country
+) {
+	BuildingType const& building_type = building.building_type;
+	const building_level_t next_level = building.get_level() + building_level_t(1);
+
+	if (next_level > building_type.max_level) {
+		return "CONSTRUCTION_MAX_LEVEL";
+	}
+	if (!building_type.can_be_built_in(province.province_definition)) {
+		return "CONSTRUCTION_NEEDS_PORT";
+	}
+	if (!province.may_build_here()) {
+		return "CONSTRUCTION_OCCUPIED";
+	}
+	if (!country.may_build_in(building_type.restriction_category, province)) {
+		return province.get_owner() == &country ? "CONSTRUCTION_PARTY_FORBIDS" : "CONSTRUCTION_NOT_YOURS";
+	}
+
+	ModifierEffectCache const& modifier_effect_cache = _get_modifier_effect_cache();
+	if (!building_type.can_be_built_in(modifier_effect_cache, next_level, country, province)) {
+		const fixed_point_t needed_level = fixed_point_t { type_safe::get(next_level) } + province.get_modifier_effect_value(
+			*modifier_effect_cache.get_building_type_effects(building_type).get_min_level()
+		);
+		return fixed_point_t { type_safe::get(country.get_building_type_unlock_levels(building_type)) } < needed_level
+			? "CONSTRUCTION_NEEDS_TECHNOLOGY"
+			: "CONSTRUCTION_ONE_PER_STATE";
+	}
+	if (building_type.get_money_cost(next_level) > country.get_cash_stockpile().load()) {
+		return "CONSTRUCTION_NEEDS_MONEY";
+	}
+	return {};
+}
+
+String MenuSingleton::_make_building_tooltip(
+	ProvinceInstance const& province, BuildingInstance const& building, CountryInstance* player_country
+) const {
+	static const String yellow = GUILabel::get_colour_marker() + String { "Y" };
+	static const String red = GUILabel::get_colour_marker() + String { "R" };
+	static const String colour_end = GUILabel::get_colour_marker() + String { "!" };
+
+	BuildingType const& building_type = building.building_type;
+	String result = yellow + tr(convert_to<String>(building_type.get_identifier())) + colour_end;
+
+	switch (building.get_expansion_state()) {
+	case BuildingInstance::ExpansionState::Expanding:
+		return result + "\n" + tr("CONSTRUCTION_COMPLETION_DATE") + " " + yellow +
+			Utilities::date_to_formatted_string(building.get_end_date(), false) + colour_end;
+	case BuildingInstance::ExpansionState::Preparing: {
+		result += "\n" + tr("CONSTRUCTION_GATHERING_GOODS");
+		ConstructionProject const& project = building.get_construction_project();
+		for (auto const& [good, needed] : project.get_goods_needed()) {
+			const fixed_point_t missing = project.get_missing_quantity(*good);
+			result += "\n" + tr(convert_to<String>(good->get_identifier())) + ": " + (missing > 0 ? red : yellow) +
+				Utilities::fixed_point_to_string_dp(needed - missing, 1) + colour_end + " / " +
+				Utilities::fixed_point_to_string_dp(needed, 1);
+		}
+		return result;
+	}
+	default:
+		break;
+	}
+
+	if (player_country == nullptr) {
+		return result;
+	}
+
+	const StringName reason = _get_cannot_expand_reason(province, building, *player_country);
+	if (!String { reason }.is_empty()) {
+		result += "\n" + red + tr(reason) + colour_end;
+	}
+	if (building.get_level() >= building_type.max_level || province.get_owner() == nullptr) {
+		return result;
+	}
+
+	const fixed_point_map_t<GoodDefinition const*> goods = player_country->get_construction_goods_cost(building_type);
+	const fixed_point_t money_cost = building_type.get_money_cost(building.get_level() + building_level_t(1));
+	result += get_tooltip_separator() + tr("CONSTRUCTION_GOODS_NEEDED");
+	for (auto const& [good, quantity] : goods) {
+		result += "\n" + tr(convert_to<String>(good->get_identifier())) + ": " + yellow +
+			Utilities::fixed_point_to_string_dp(quantity, 1) + colour_end;
+	}
+	if (money_cost > 0) {
+		result += "\n" + tr("CONSTRUCTION_MONEY_COST") + " " + yellow + Utilities::cash_to_string_dp_dynamic(money_cost) +
+			colour_end;
+	}
+	result += "\n" + tr("CONSTRUCTION_ESTIMATED_COST") + " " + yellow +
+		Utilities::cash_to_string_dp_dynamic(player_country->get_market_value(goods) + money_cost) + colour_end;
+	result += "\n" + tr("CONSTRUCTION_BUILD_TIME") + " " + yellow +
+		String::num_int64(building_type.build_time.to_int()) + colour_end;
+	return result;
+}
+
+TypedArray<Dictionary> MenuSingleton::_make_buildings_dict_array(ProvinceInstance const& province) const {
+	std::span<const BuildingInstance> buildings = province.get_buildings();
 
 	if (buildings.empty()) {
 		return {};
@@ -432,6 +542,10 @@ static TypedArray<Dictionary> _make_buildings_dict_array(ProvinceInstance const*
 	static const StringName building_info_start_date_key = "start_date";
 	static const StringName building_info_end_date_key = "end_date";
 	static const StringName building_info_expansion_progress_key = "expansion_progress";
+	static const StringName building_info_can_expand_key = "can_expand";
+	static const StringName building_info_tooltip_key = "tooltip";
+
+	CountryInstance* const player_country = PlayerSingleton::get_singleton()->get_player_country();
 
 	/* This system relies on the province buildings all being present in the right order. It will have to
 	 * be changed if we want to support variable combinations and permutations of province buildings. */
@@ -447,6 +561,8 @@ static TypedArray<Dictionary> _make_buildings_dict_array(ProvinceInstance const*
 			building_dict[building_info_start_date_key] = Utilities::date_to_string(building.get_start_date());
 			building_dict[building_info_end_date_key] = Utilities::date_to_string(building.get_end_date());
 			building_dict[building_info_expansion_progress_key] = static_cast<real_t>(building.get_expansion_progress());
+			building_dict[building_info_can_expand_key] = _can_country_expand_building(province, building, player_country);
+			building_dict[building_info_tooltip_key] = _make_building_tooltip(province, building, player_country);
 
 			buildings_array[idx] = building_dict;
 		}
@@ -455,7 +571,7 @@ static TypedArray<Dictionary> _make_buildings_dict_array(ProvinceInstance const*
 			"Failed to resize buildings array to the correct size (",
 			static_cast<int64_t>(buildings.size()),
 			") for province ",
-			convert_to<String>(province->get_identifier())
+			convert_to<String>(province.get_identifier())
 		);
 	}
 
@@ -982,7 +1098,7 @@ Dictionary MenuSingleton::get_province_info_from_number(int32_t province_number)
 		}
 	}
 
-	TypedArray<Dictionary> building_dict_array = _make_buildings_dict_array(province);
+	TypedArray<Dictionary> building_dict_array = _make_buildings_dict_array(*province);
 	if (!building_dict_array.is_empty()) {
 		ret[province_info_buildings_key] = building_dict_array;
 	}
