@@ -109,7 +109,10 @@ func _update() -> void:
 		var options: Dictionary = WarSingleton.get_war_options(_country)
 		if options.is_empty():
 			close()
-		elif options != _shown:
+			return
+		# Only what can be seen should count as a change, as clicks get lost when the buttons are made again
+		options[&"infamy"] = snappedf(options[&"infamy"], 0.1)
+		if options != _shown:
 			_shown = options
 			_show_options(options)
 		return
@@ -117,7 +120,11 @@ func _update() -> void:
 	var war: Dictionary = WarSingleton.get_war(_war_id)
 	if war.is_empty():
 		close()
-	elif war != _shown:
+		return
+	war[&"score"] = roundf(war[&"score"])
+	for enemy: Dictionary in war[&"enemies"]:
+		enemy[&"score"] = roundf(enemy[&"score"])
+	if war != _shown:
 		_shown = war
 		_show_war(war)
 

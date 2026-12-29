@@ -34,6 +34,8 @@ func _ready() -> void:
 func _update_info() -> void:
 	var wars: Array[Dictionary] = WarSingleton.get_wars()
 	var offers: Array[Dictionary] = WarSingleton.get_peace_offers()
+	for war: Dictionary in wars:
+		war[&"score"] = roundf(war[&"score"])
 	if wars == _wars and offers == _offers:
 		return
 	_wars = wars
