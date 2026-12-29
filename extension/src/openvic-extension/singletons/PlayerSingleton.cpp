@@ -4,6 +4,7 @@
 #include <openvic-simulation/country/CountryInstance.hpp>
 #include <openvic-simulation/map/ProvinceInstance.hpp>
 #include <openvic-simulation/misc/GameAction.hpp>
+#include <openvic-simulation/research/Technology.hpp>
 #include <openvic-simulation/types/TypedIndices.hpp>
 
 #include "openvic-extension/classes/GUIScrollbar.hpp"
@@ -45,6 +46,7 @@ void PlayerSingleton::_bind_methods() {
 	// Budget
 
 	// Technology
+	OV_BIND_METHOD(PlayerSingleton::start_research, { "technology_identifier" });
 
 	// Politics
 
@@ -262,6 +264,21 @@ void PlayerSingleton::set_strata_tax_rate_slider_value(Strata const& strata, fix
 }
 
 // Technology
+void PlayerSingleton::start_research(String const& technology_identifier) const {
+	ERR_FAIL_NULL(player_country);
+
+	GameSingleton* game_singleton = GameSingleton::get_singleton();
+	InstanceManager* instance_manager = game_singleton->get_instance_manager();
+	ERR_FAIL_NULL(instance_manager);
+
+	Technology const* technology =
+		game_singleton->get_definition_manager().get_research_manager().get_technology_manager().get_technology_by_identifier(
+			convert_to<std::string>(technology_identifier)
+		);
+	ERR_FAIL_NULL(technology);
+
+	instance_manager->queue_game_action<start_research_argument_t>(player_country->index, technology->index);
+}
 
 // Politics
 
