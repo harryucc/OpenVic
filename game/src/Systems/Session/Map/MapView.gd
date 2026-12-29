@@ -59,6 +59,7 @@ var _zoom_position: Vector2
 
 var _is_parchment_view: bool = false
 var _is_detailed_view: bool = false
+var _is_political_mapmode: bool = false
 
 @export var _map_mesh_instance: MeshInstance3D
 
@@ -74,6 +75,7 @@ var _mouse_pos_map: Vector2 = Vector2(0.5, 0.5)
 var _viewport_dims: Vector2 = Vector2(1, 1)
 
 @export var _map_text: MapText
+@export var _country_names: CountryNames
 @export var validMoveMarkers: ValidMoveMarkers
 @export var selectionMarkers: SelectionMarkers
 
@@ -152,6 +154,9 @@ func _ready() -> void:
 
 	_map_text.generate_map_names()
 
+	_country_names.generate_country_names()
+	GameSingleton.province_owners_changed.connect(_country_names.generate_country_names)
+
 
 func _notification(what: int) -> void:
 	match what:
@@ -172,7 +177,24 @@ func _map_to_world_coords(pos: Vector2) -> Vector3:
 	return Vector3(pos.x, 0, pos.y)
 
 
+# How much wider the map is drawn than Camera3D assumes when converting positions. It uses the proportions of the UI,
+# but as the UI is stretched to fill the window, those are different from the window's on e.g. a 16:10 screen.
+func _get_camera_aspect_correction() -> float:
+	var drawn_size: Vector2 = Vector2(get_viewport().size)
+	return drawn_size.aspect() / get_viewport().get_visible_rect().size.aspect()
+
+
+# Use this rather than the camera's unproject_position
+func map_to_viewport_coords(pos_map: Vector2) -> Vector2:
+	var pos_viewport: Vector2 = _camera.unproject_position(_map_to_world_coords(pos_map))
+	var centre_x: float = get_viewport().get_visible_rect().size.x / 2.0
+	pos_viewport.x = centre_x + (pos_viewport.x - centre_x) / _get_camera_aspect_correction()
+	return pos_viewport
+
+
 func _viewport_to_world_coords(pos_viewport: Vector2) -> Vector3:
+	var centre_x: float = get_viewport().get_visible_rect().size.x / 2.0
+	pos_viewport.x = centre_x + (pos_viewport.x - centre_x) * _get_camera_aspect_correction()
 	var ray_origin := _camera.project_ray_origin(pos_viewport)
 	var ray_normal := _camera.project_ray_normal(pos_viewport)
 	# Plane with normal (0,1,0) facing upwards, at a distance 0 from the origin
@@ -220,6 +242,10 @@ func set_hovered_province_number(province_number: int) -> void:
 		)
 
 
+func get_mouse_position() -> Vector2:
+	return _mouse_pos_viewport
+
+
 func set_hovered_province_at(pos: Vector2) -> void:
 	var province_number := GameSingleton.get_province_number_from_uv_coords(pos)
 	set_hovered_province_number(province_number)
@@ -230,6 +256,7 @@ func unset_hovered_province() -> void:
 
 
 var _province_hover_dirty := false
+var _last_camera_transform: Transform3D
 
 
 func queue_province_hover_update() -> void:
@@ -246,9 +273,20 @@ func _update_province_hover() -> void:
 
 func _on_mapmode_changed(index: int) -> void:
 	_map_shader_material.set_shader_parameter(
-		GameLoader.ShaderManager.param_draw_country_borders,
-		GameSingleton.get_mapmode_identifier(index) == _political_mapmode,
+		GameLoader.ShaderManager.param_drawn_map,
+		GameSingleton.is_parchment_mapmode_allowed(),
 	)
+	_is_political_mapmode = GameSingleton.get_mapmode_identifier(index) == _political_mapmode
+	_map_shader_material.set_shader_parameter(
+		GameLoader.ShaderManager.param_draw_country_borders,
+		_is_political_mapmode,
+	)
+	_update_country_names_visibility()
+
+
+func _update_country_names_visibility() -> void:
+	# Close up, the names of provinces are shown instead
+	_country_names.visible = _is_political_mapmode and not _is_detailed_view
 
 
 func _on_province_selected(province_number: int) -> void:
@@ -261,9 +299,11 @@ func _on_province_selected(province_number: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		_mouse_pos_viewport = get_window().get_mouse_position()
-	elif _drag_active and event.is_action_released(_action_drag):
+	if event is InputEventMouse:
+		# Use the event's own position. Window.get_mouse_position() instead compares the cursor's position on the
+		# screen with where Godot last knew the window to be, which can be out of date and so be off by some distance.
+		_mouse_pos_viewport = event.position
+	if _drag_active and event.is_action_released(_action_drag):
 		_drag_active = false
 
 # REQUIREMENTS
@@ -289,6 +329,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	elif event.is_action_pressed(_action_click):
 		if _mouse_over_viewport:
+			# The mouse or camera may have moved since the last frame
+			_update_mouse_map_position()
 			# Check if the mouse is outside of bounds
 			if _map_mesh.is_valid_uv_coord(_mouse_pos_map):
 				province_clicked.emit(GameSingleton.get_province_number_from_uv_coords(_mouse_pos_map))
@@ -296,6 +338,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				print("Clicked outside the map!")
 	elif event.is_action_pressed(_action_right_click):
 		if _mouse_over_viewport:
+			_update_mouse_map_position()
 			if _map_mesh.is_valid_uv_coord(_mouse_pos_map):
 				province_right_clicked.emit(GameSingleton.get_province_number_from_uv_coords(_mouse_pos_map))
 			else:
@@ -324,6 +367,10 @@ func _process(delta: float) -> void:
 	_zoom_process(delta)
 	# Orient based on height
 	_update_orientation()
+	# The province below the mouse changes when the map moves, even if the mouse doesn't
+	if _camera.global_transform != _last_camera_transform:
+		_last_camera_transform = _camera.global_transform
+		queue_province_hover_update()
 	# Update viewport on minimap
 	_update_minimap_viewport()
 	# Calculate where the mouse lies on the map
@@ -384,6 +431,7 @@ func _update_view_states(force_signal: bool) -> void:
 	if force_signal or new_is_detailed_view != _is_detailed_view:
 		_is_detailed_view = new_is_detailed_view
 		detailed_view_changed.emit(_is_detailed_view)
+		_update_country_names_visibility()
 
 # REQUIREMENTS
 # * SS-74
@@ -406,12 +454,6 @@ func _zoom_process(delta: float) -> void:
 	)
 	# TODO - smooth transition similar to smooth zoom
 	_update_view_states(false)
-	var parchment_mapmode: bool = GameSingleton.is_parchment_mapmode_allowed() and _is_parchment_view
-	if _map_shader_material:
-		_map_shader_material.set_shader_parameter(
-			GameLoader.ShaderManager.param_parchment_mix,
-			float(parchment_mapmode),
-		)
 
 
 func _update_orientation() -> void:

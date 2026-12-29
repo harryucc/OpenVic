@@ -6,7 +6,7 @@ uniform vec2 province_shape_subdivisions;
 
 // Convert a vector of 3 normalised floats to a vector of 3 unsigned bytes
 uvec3 vec3_to_uvec3(vec3 v) {
-	return uvec3(v * 255.0);
+	return uvec3(v * 255.0 + 0.5);
 }
 
 // Create a uint triplet describing the province and terrain data at a map-space UV coordinate:
