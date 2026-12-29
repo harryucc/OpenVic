@@ -29,6 +29,8 @@ var _context: Dictionary
 var _conversations: Dictionary
 # Country identifier - int, only what was said in this chat, relations are added on top
 var _mood_changes: Dictionary
+# Country identifier - int, how much relation was lost in this chat, which is the most that it can win back
+var _lost_relations: Dictionary
 # Country identifier - true while the country is thinking about an answer
 var _waiting: Dictionary
 
@@ -121,11 +123,17 @@ func _send() -> void:
 	responder.respond(request, message)
 
 
-func _on_replied(country: String, text: String, mood_change: int) -> void:
+func _on_replied(country: String, text: String, mood_change: int, relation_change: int) -> void:
 	_waiting.erase(country)
 	_mood_changes[country] = clampi(_mood_changes.get(country, 0) + mood_change, -100, 100)
 	_add_line(country, false, text)
 	_update_title()
+
+	var lost_relation: int = _lost_relations.get(country, 0)
+	relation_change = mini(relation_change, lost_relation)
+	if relation_change != 0:
+		_lost_relations[country] = lost_relation - relation_change
+		PlayerSingleton.change_relation_of(country, relation_change)
 
 
 func _add_line(country: String, from_player: bool, text: String) -> void:
