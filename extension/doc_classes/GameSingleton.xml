@@ -121,6 +121,12 @@
 				Returns the province number [int] of the province at the specified position on the map. The [param coords] are expected to be normalised with respect to the map's dimensions, and they'll be modulo'd to ensure they lie in the [code]0.0[/code] to [code]1.0[/code] range (meaning they can wrap around the map).
 			</description>
 		</method>
+		<method name="get_province_owner_texture" qualifiers="const">
+			<return type="ImageTexture" />
+			<description>
+				Returns an [ImageTexture] containing the owner of each province, encoded as the country's index plus one in the red (low byte) and green (high byte) channels, or zero if the province has no owner. Used for drawing country borders.
+			</description>
+		</method>
 		<method name="get_province_shape_image_subdivisions" qualifiers="const">
 			<return type="Vector2i" />
 			<description>

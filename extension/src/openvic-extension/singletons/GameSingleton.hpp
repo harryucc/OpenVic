@@ -2,6 +2,7 @@
 
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/texture2d_array.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 
 #include <openvic-simulation/GameManager.hpp>
@@ -27,6 +28,8 @@ namespace OpenVic {
 		godot::Ref<godot::Texture2DArray> province_shape_texture;
 		godot::Ref<godot::Image> province_colour_image;
 		godot::Ref<godot::ImageTexture> province_colour_texture;
+		godot::PackedByteArray province_owner_data; /* The data last sent to province_owner_texture. */
+		godot::Ref<godot::ImageTexture> province_owner_texture;
 		Mapmode const* mapmode = &Mapmode::ERROR_MAPMODE; // This should never be null, if no mapmode is set then it'll point to
 		                                                  // Mapmode::ERROR_MAPMODE
 		godot::Ref<godot::Texture2DArray> terrain_texture;
@@ -41,6 +44,8 @@ namespace OpenVic {
 		static godot::StringName const& _signal_gamestate_updated();
 		static godot::StringName const& _signal_mapmode_changed();
 
+		/* Update province_owner_texture if any province has changed owner. */
+		godot::Error _update_owner_image();
 		godot::Error _load_map_images();
 		godot::Error _load_terrain_variants();
 		godot::Error _load_flag_sheet();
@@ -135,6 +140,9 @@ namespace OpenVic {
 		/* The base and stripe colours for each province. */
 		godot::Ref<godot::ImageTexture> get_province_colour_texture() const;
 
+		/* The owner of each province, encoded in RG8 as the country's index plus 1, or 0 if the province has no owner. */
+		godot::Ref<godot::ImageTexture> get_province_owner_texture() const;
+
 		godot::TypedArray<godot::Dictionary> get_province_names() const;
 
 		int32_t get_mapmode_count() const;
@@ -145,7 +153,7 @@ namespace OpenVic {
 		bool is_parchment_mapmode_allowed() const;
 
 		godot::Error update_clock();
-		/* Generate the province_colour_texture from the current mapmode. */
+		/* Generate the province_colour_texture from the current mapmode and refresh the province_owner_texture. */
 		godot::Error _update_colour_image();
 		void _on_gamestate_updated();
 
