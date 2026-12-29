@@ -315,6 +315,10 @@ void MenuSingleton::_bind_methods() {
 	BIND_ENUM_CONSTANT(TRADE_SETTING_BUYING);
 	BIND_ENUM_CONSTANT(TRADE_SETTING_SELLING);
 
+	/* DIPLOMACY MENU */
+	OV_BIND_METHOD(MenuSingleton::get_diplomacy_menu_country_list);
+	OV_BIND_METHOD(MenuSingleton::get_diplomacy_menu_country_info, { "country_identifier" });
+
 	/* MILITARY MENU */
 	OV_BIND_METHOD(MenuSingleton::get_military_menu_info);
 

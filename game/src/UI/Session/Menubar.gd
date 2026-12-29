@@ -17,6 +17,8 @@ var _viewport_points: PackedVector2Array
 
 
 func _ready() -> void:
+	Events.NationManagementScreens.update_active_nation_management_screen.connect(_on_update_active_nation_management_screen)
+
 	add_gui_element("menubar", "menubar")
 
 	hide_nodes([
@@ -90,6 +92,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("menu_pause"):
 		_menu_button.pressed.emit()
 		accept_event()
+
+
+# The minimap would cover the bottom right corner of the diplomacy screen
+func _on_update_active_nation_management_screen(active_screen: NationManagement.Screen) -> void:
+	visible = active_screen != NationManagement.Screen.DIPLOMACY
 
 
 # REQUIREMENTS:
