@@ -321,6 +321,14 @@ namespace OpenVic {
 		}
 		static float calculate_trade_menu_stockpile_cutoff_amount(GUIScrollbar const* slider);
 
+		/* TECHNOLOGY MENU */
+		/* Every technology in its folder and area, this never changes during a game. */
+		godot::TypedArray<godot::Dictionary> get_technology_menu_tree() const;
+		/* The state of all technologies, the current research and the inventions of the player's country. */
+		godot::Dictionary get_technology_menu_info() const;
+		/* What one technology costs and does for the player's country. */
+		godot::Dictionary get_technology_menu_technology_info(godot::String const& technology_identifier) const;
+
 		/* DIPLOMACY MENU */
 		/* Every existing country, with its relation to the player's country. */
 		godot::TypedArray<godot::Dictionary> get_diplomacy_menu_country_list() const;

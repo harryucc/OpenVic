@@ -1,0 +1,28 @@
+TECHSCREEN_TITLE;Research
+TECHSCREEN_SCHOOL;School of research: {school}
+TECHSCREEN_POINTS;{daily} research points a day\n{stored} stored
+TECHSCREEN_NO_RESEARCH;Nothing is being researched
+TECHSCREEN_PROGRESS;{invested} of {cost} points, done on {date}
+TECHSCREEN_NOTHING_SELECTED;No technology selected
+TECHSCREEN_NOTHING_SELECTED_DETAIL;Click a technology to see what it does. The ones with a gold border can be researched now.
+TECHSCREEN_STATE_RESEARCHED;Researched
+TECHSCREEN_STATE_RESEARCHING;Being researched
+TECHSCREEN_STATE_AVAILABLE;Can be researched now
+TECHSCREEN_STATE_TOO_EARLY;Available in {year}
+TECHSCREEN_STATE_NEEDS_PREVIOUS;Needs {previous} first
+TECHSCREEN_STATE_UNCIVILISED;Only civilised countries can do research
+TECHSCREEN_COST;Cost: {cost} research points
+TECHSCREEN_BASE_COST;(normally {cost})
+TECHSCREEN_DAYS;Takes about {days} days
+TECHSCREEN_UNLOCKS;Unlocks {names}
+TECHSCREEN_GAS_ATTACK;Unlocks gas attacks
+TECHSCREEN_GAS_DEFENCE;Unlocks protection against gas
+TECHSCREEN_INVENTIONS;Inventions
+TECHSCREEN_CHANCE;{chance}% a month
+TECHSCREEN_DISCOVERED;discovered
+TECHSCREEN_TAB_POSSIBLE;Possible inventions
+TECHSCREEN_TAB_DISCOVERED;Discovered
+TECHSCREEN_NO_POSSIBLE_INVENTIONS;Researching technologies makes new inventions possible.
+TECHSCREEN_NO_DISCOVERIES;Nothing has been discovered since the start of the game.
+TECHSCREEN_START;Research
+TECHSCREEN_SWITCH;Switch to this, losing {points} points
