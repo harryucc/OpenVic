@@ -32,7 +32,6 @@ ScoreOverview::ScoreOverview(GUINode const& parent) :
 	colonial_power_label { *parent.get_gui_label_from_nodepath("./topbar/country_colonial_power") } {}
 
 void ScoreOverview::update() {
-	disconnect_all();
 	GameSingleton& game_singleton = *GameSingleton::get_singleton();
 	CountryInstance* country_ptr = PlayerSingleton::get_singleton()->get_player_country();
 	if (country_ptr == nullptr) {
@@ -94,27 +93,21 @@ void ScoreOverview::update() {
 	const godot::String prestige_tooltip = generate_prestige_tooltip(country);
 	prestige_rank_label.set_tooltip_string(prestige_tooltip);
 	prestige_label.set_tooltip_string(prestige_tooltip);
-	on_prestige_changed(country.get_prestige([this](signal<fixed_point_t>& prestige_changed) mutable -> void {
-		prestige_changed.connect(&ScoreOverview::on_prestige_changed, this);
-	}));
+	// Don't connect to signals of simulation values, as they can be emitted by the thread that calculates the day.
+	// This function is called after every day instead.
+	prestige_label.set_text(Utilities::fixed_point_to_string_dp(country.get_prestige_untracked(), 0));
 
 	industrial_rank_label.set_text(godot::String::num_int64(country.get_industrial_rank()));
 	const godot::String industrial_tooltip = generate_industrial_tooltip(country);
 	industrial_rank_label.set_tooltip_string(industrial_tooltip);
 	industrial_score_label.set_tooltip_string(industrial_tooltip);
-	on_industrial_score_changed(
-		country.get_industrial_power([this](signal<fixed_point_t>& industrial_score_changed) mutable -> void {
-			industrial_score_changed.connect(&ScoreOverview::on_industrial_score_changed, this);
-		})
-	);
+	industrial_score_label.set_text(Utilities::fixed_point_to_string_dp(country.get_industrial_power_untracked(), 0));
 
 	military_rank_label.set_text(godot::String::num_int64(country.get_military_rank()));
 	const godot::String military_tooltip = generate_military_tooltip(country);
 	military_rank_label.set_tooltip_string(military_tooltip);
 	military_score_label.set_tooltip_string(military_tooltip);
-	update_military_score(country.military_power.get([this](signal<>& military_score_changed) mutable -> void {
-		military_score_changed.connect(&ScoreOverview::on_military_score_changed, this);
-	}));
+	military_score_label.set_text(Utilities::fixed_point_to_string_dp(country.military_power.get_untracked(), 0));
 
 	colonial_power_label.set_text("TODO");
 	godot::String colonial_power_tooltip;
@@ -248,13 +241,6 @@ godot::String ScoreOverview::generate_industrial_tooltip(CountryInstance& countr
 	       industrial_score_label.tr("RANK_INDUSTRY_D") + industrial_power_tooltip;
 }
 
-void ScoreOverview::on_prestige_changed(const fixed_point_t new_prestige) {
-	prestige_label.set_text(Utilities::fixed_point_to_string_dp(new_prestige, 0));
-}
-void ScoreOverview::on_industrial_score_changed(const fixed_point_t new_industrial_score) {
-	industrial_score_label.set_text(Utilities::fixed_point_to_string_dp(new_industrial_score, 0));
-}
-
 godot::String ScoreOverview::generate_military_tooltip(CountryInstance& country) {
 	godot::String military_power_tooltip;
 
@@ -274,15 +260,4 @@ godot::String ScoreOverview::generate_military_tooltip(CountryInstance& country)
 
 	return military_score_label.tr("RANK_MILITARY") + MenuSingleton::get_tooltip_separator() +
 	       military_score_label.tr("RANK_MILITARY_D") + military_power_tooltip;
-}
-void ScoreOverview::on_military_score_changed() {
-	CountryInstance* country_ptr = PlayerSingleton::get_singleton()->get_player_country();
-	if (country_ptr == nullptr) {
-		return;
-	}
-	CountryInstance& country = *country_ptr;
-	update_military_score(country.military_power.get_untracked());
-}
-void ScoreOverview::update_military_score(const fixed_point_t new_military_score) {
-	military_score_label.set_text(Utilities::fixed_point_to_string_dp(new_military_score, 0));
 }

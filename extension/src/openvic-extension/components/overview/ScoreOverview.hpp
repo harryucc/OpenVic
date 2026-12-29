@@ -1,7 +1,5 @@
 #pragma once
 
-#include <openvic-simulation/types/Signal.hpp>
-
 namespace godot {
 	struct String;
 }
@@ -12,9 +10,8 @@ namespace OpenVic {
 	struct GUIMaskedFlagButton;
 	struct GUILabel;
 	class GUINode;
-	struct fixed_point_t;
 
-	struct ScoreOverview : public observer {
+	struct ScoreOverview {
 	private:
 		GUIMaskedFlagButton& flag_button;
 		GUIIcon& flag_icon;
@@ -29,14 +26,8 @@ namespace OpenVic {
 		GUILabel& colonial_power_label;
 
 		godot::String generate_prestige_tooltip(CountryInstance& country);
-		void on_prestige_changed(const fixed_point_t new_prestige);
-
 		godot::String generate_industrial_tooltip(CountryInstance& country);
-		void on_industrial_score_changed(const fixed_point_t new_industrial_score);
-
 		godot::String generate_military_tooltip(CountryInstance& country);
-		void on_military_score_changed();
-		void update_military_score(const fixed_point_t new_military_score);
 
 	public:
 		ScoreOverview(GUINode const& parent);
