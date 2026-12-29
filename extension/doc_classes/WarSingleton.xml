@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="WarSingleton" inherits="Object" api_type="extension" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="add_war_goal" qualifiers="const">
+			<return type="void" />
+			<param index="0" name="war_id" type="int" />
+			<param index="1" name="country" type="String" />
+			<param index="2" name="demand" type="int" />
+			<param index="3" name="province_number" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="answer_peace_offer" qualifiers="const">
+			<return type="void" />
+			<param index="0" name="war_id" type="int" />
+			<param index="1" name="country" type="String" />
+			<param index="2" name="accept" type="bool" />
+			<description>
+			</description>
+		</method>
+		<method name="declare_war" qualifiers="const">
+			<return type="void" />
+			<param index="0" name="country" type="String" />
+			<param index="1" name="demand" type="int" />
+			<param index="2" name="province_number" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_peace_offers" qualifiers="const">
+			<return type="Dictionary[]" />
+			<description>
+			</description>
+		</method>
+		<method name="get_war" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="war_id" type="int" />
+			<description>
+			</description>
+		</method>
+		<method name="get_war_options" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="country" type="String" />
+			<description>
+			</description>
+		</method>
+		<method name="get_wars" qualifiers="const">
+			<return type="Dictionary[]" />
+			<description>
+			</description>
+		</method>
+		<method name="offer_peace" qualifiers="const">
+			<return type="void" />
+			<param index="0" name="war_id" type="int" />
+			<param index="1" name="country" type="String" />
+			<param index="2" name="terms" type="int" />
+			<description>
+			</description>
+		</method>
+	</methods>
+	<constants>
+		<constant name="FLAG_PLAYER" value="1" enum="MapUnitFlags">
+		</constant>
+		<constant name="FLAG_NAVY" value="2" enum="MapUnitFlags">
+		</constant>
+		<constant name="FLAG_MOVING" value="4" enum="MapUnitFlags">
+		</constant>
+	</constants>
+</class>

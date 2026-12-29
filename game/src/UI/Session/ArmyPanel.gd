@@ -111,6 +111,11 @@ func _update_single(group: Dictionary) -> void:
 			"destination": group[&"destination"],
 			"date": group[&"arrival_date"],
 		})
+	elif &"siege_progress" in group:
+		_movement_label.text = tr(&"ARMY_OCCUPYING").format({
+			"location": group[&"location"],
+			"progress": _to_percent(group[&"siege_progress"]),
+		})
 	else:
 		_movement_label.text = tr(&"ARMY_STANDING").format({ "location": group[&"location"] })
 

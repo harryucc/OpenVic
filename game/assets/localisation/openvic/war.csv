@@ -1,0 +1,36 @@
+WAR_DECLARE_TITLE;War against {country}
+WAR_DECLARE;Declare war
+WAR_DECLARE_BUTTON;Declare war...
+WAR_OBSTACLE_NO_SUCH_COUNTRY;You can't declare war on this country.
+WAR_OBSTACLE_ALREADY_AT_WAR;You are already at war with this country.
+WAR_OBSTACLE_ALLIED;You can't attack a country which you are allied with or fight beside.
+WAR_OBSTACLE_OVERLORD_OR_SUBJECT;Overlords and their subjects can't declare war on each other.
+WAR_TRUCE;You have a truce until {date}. Breaking it costs prestige and more infamy.
+WAR_TARGET_ALLIES;Allied with them: {countries}
+WAR_PLAYER_ALLIES;Allied with you: {countries}
+WAR_PICK_DEMAND;Your infamy is {infamy}. What do you fight for?
+WAR_DEMAND_ROW;{demand} (infamy +{infamy}, needs war score {cost})
+WAR_DEMAND_STATUS_QUO;keep things as they are
+WAR_DEMAND_HUMILIATE;humiliate {target}
+WAR_DEMAND_TAKE_STATE;take {state} from {target}
+WAR_DEMAND_ANNEX;annex {target}
+WAR_SCORE;War score {score}, at war since {date}
+WAR_FRIENDS;Your side: {countries}
+WAR_GOALS;War goals
+WAR_GOAL;{country}: {demand}
+WAR_ENEMIES;Enemies and how you do against them
+WAR_NOT_LEADER;Only the leader of your side can make peace with this country.
+WAR_OFFER_DEMAND;Demand your war goals
+WAR_OFFER_WHITE_PEACE;Offer white peace
+WAR_OFFER_CONCEDE;Give them what they want
+WAR_OFFER_COST;Needs war score {cost}.
+WAR_WILL_ACCEPT;They would accept.
+WAR_WILL_REFUSE;They would refuse.
+WAR_WILL_ANSWER;They will have to answer.
+WAR_ADD_GOAL_HINT;Fight for something more
+WAR_ADD_GOAL;Add war goal
+WAR_RECEIVED_DEMAND;{country} demands its war goals. Open until {date}.
+WAR_RECEIVED_WHITE_PEACE;{country} offers white peace. Open until {date}.
+WAR_RECEIVED_CONCEDE;{country} gives up and offers what you fight for. Open until {date}.
+WAR_ACCEPT;Accept
+WAR_REFUSE;Refuse

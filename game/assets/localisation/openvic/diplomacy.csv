@@ -11,7 +11,7 @@ DIPLOMACY_MENU_PROTECTED_BY;Protected by
 DIPLOMACY_MENU_PROTECTS;Protects
 DIPLOMACY_MENU_NOBODY;Nobody
 DIPLOMACY_MENU_NO_WARS;There are no wars.
-DIPLOMACY_MENU_NO_WARS_DETAIL;Countries can't declare war in OpenVic yet.
+DIPLOMACY_MENU_NO_WARS_DETAIL;To start one, select a country and declare war.
 DIPLOMACY_MENU_NO_JUSTIFICATIONS;Nobody is justifying a war.
 DIPLOMACY_MENU_NO_JUSTIFICATIONS_DETAIL;War justification isn't part of OpenVic yet.
 DIPLOMACY_MENU_NO_CRISIS;There is no crisis.
