@@ -5,6 +5,7 @@ ARMY_MEN;{count} men
 ARMY_SHIPS;Ships: {count}
 ARMY_STATUS;{size}, organisation {organisation}, strength {strength}
 ARMY_STANDING;In {location}
+ARMY_OCCUPYING;In {location}, occupying it: {progress} done
 ARMY_MOVING;In {location}, moving to {destination}, arrives {date}
 ARMY_UNIT;{name} ({type}), organisation {organisation}, strength {strength}
 ARMY_SEVERAL;{count} selected
