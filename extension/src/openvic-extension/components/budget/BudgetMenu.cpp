@@ -19,6 +19,7 @@ BudgetMenu::BudgetMenu(
 	ModifierEffectCache const& modifier_effect_cache,
 	CountryDefines const& country_defines
 ) :
+	root { parent },
 	cash_stockpile_label { *parent.get_gui_label_from_nodepath("./country_budget/total_funds_val") },
 	gold_income_label { *parent.get_gui_label_from_nodepath("./country_budget/gold_inc") },
 	projected_balance_label { *parent.get_gui_label_from_nodepath("./country_budget/balance") },
@@ -183,6 +184,11 @@ void BudgetMenu::update_all_projections() {
 	}
 
 void BudgetMenu::update() {
+	// Updating formats a lot of text, which would be wasted every day while the menu is hidden
+	if (!root.is_visible_in_tree()) {
+		return;
+	}
+
 	CountryInstance* const country_ptr = PlayerSingleton::get_singleton()->get_player_country();
 	ERR_FAIL_NULL(country_ptr);
 	CountryInstance& country = *country_ptr;
