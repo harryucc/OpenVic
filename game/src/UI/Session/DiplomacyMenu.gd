@@ -40,6 +40,7 @@ const INACTIVE_MODULATE := Color(0.78, 0.78, 0.78)
 const SELECTED_COLOUR := Color(0.72, 0.62, 0.45)
 const MAX_FLAGS: int = 7
 const MIN_CHAT_HEIGHT: float = 190.0
+const WAR_BUTTON_HEIGHT: float = 26.0
 const BOTTOM_MARGIN: float = 22.0
 
 var _active: bool = false
@@ -92,6 +93,7 @@ var _country_tree: Tree
 var _country_items: Dictionary
 var _is_updating_tree: bool = false
 var _chat_panel: CountryChatPanel
+var _war_button: Button
 
 
 func _ready() -> void:
@@ -116,6 +118,14 @@ func _ready() -> void:
 		_create_country_tree()
 		_chat_panel = CountryChatPanel.new()
 		_window.add_child(_chat_panel)
+		_war_button = Button.new()
+		_war_button.text = "WAR_DECLARE_BUTTON"
+		_war_button.focus_mode = Control.FOCUS_NONE
+		_war_button.add_theme_font_size_override(&"font_size", 13)
+		_war_button.pressed.connect(func() -> void:
+			get_tree().call_group(&"war_window", &"open_for_country", _selected_country)
+		)
+		_window.add_child(_war_button)
 		resized.connect(_update_layout)
 
 	_update_info()
@@ -357,13 +367,15 @@ func _update_layout() -> void:
 		chat_left = truce_position.x - 90
 		# Below the casus belli row, which comes after the truce row
 		chat_top = truce_position.y + 56
-	chat_top = minf(chat_top, bottom - MIN_CHAT_HEIGHT)
+	chat_top = minf(chat_top, bottom - MIN_CHAT_HEIGHT - WAR_BUTTON_HEIGHT)
+	_set_rect(_war_button, Rect2(chat_left, chat_top, 315, WAR_BUTTON_HEIGHT))
+	chat_top += WAR_BUTTON_HEIGHT + 4
 	_set_rect(_chat_panel, Rect2(chat_left, chat_top, 315, bottom - chat_top))
 
 
 func _hide_replaced_elements(area: Rect2) -> void:
 	var is_ours := func(node: Node) -> bool:
-		for part: Node in [_tab_panel, _country_tree, _chat_panel]:
+		for part: Node in [_tab_panel, _country_tree, _chat_panel, _war_button]:
 			if node == part or part.is_ancestor_of(node):
 				return true
 		return false
@@ -630,6 +642,7 @@ func _select_country_item() -> void:
 
 func _update_country_details() -> void:
 	var country: Dictionary = _get_country(_selected_country)
+	_war_button.disabled = country.is_empty() or country[&"is_player"] or country[&"is_enemy"]
 	if country.is_empty():
 		_chat_panel.set_country({})
 		return
