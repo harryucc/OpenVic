@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include <godot_cpp/classes/mesh.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/error_macros.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
@@ -85,7 +86,6 @@ void GameSingleton::_bind_methods() {
 	OV_BIND_METHOD(GameSingleton::get_map_dims);
 	OV_BIND_METHOD(GameSingleton::get_map_aspect_ratio);
 	OV_BIND_METHOD(GameSingleton::get_bookmark_start_position);
-	OV_BIND_METHOD(GameSingleton::get_terrain_texture);
 	OV_BIND_METHOD(GameSingleton::get_flag_dims);
 	OV_BIND_METHOD(GameSingleton::get_flag_sheet_texture);
 	OV_BIND_METHOD(GameSingleton::get_province_shape_image_subdivisions);
@@ -94,6 +94,7 @@ void GameSingleton::_bind_methods() {
 	OV_BIND_METHOD(GameSingleton::get_province_owner_texture);
 
 	OV_BIND_METHOD(GameSingleton::get_coast_distance_texture);
+	OV_BIND_METHOD(GameSingleton::generate_river_mesh, { "corner", "size" });
 
 	OV_BIND_METHOD(GameSingleton::get_province_names);
 	OV_BIND_METHOD(GameSingleton::get_country_names);
@@ -363,10 +364,6 @@ Vector2 GameSingleton::get_bookmark_start_position() const {
 	return normalise_map_position(bookmark->initial_camera_position);
 }
 
-Ref<Texture2DArray> GameSingleton::get_terrain_texture() const {
-	return terrain_texture;
-}
-
 Ref<Image> GameSingleton::get_flag_sheet_image() const {
 	return flag_sheet_image;
 }
@@ -534,6 +531,62 @@ godot::Error GameSingleton::_update_owner_image() {
 
 Ref<ImageTexture> GameSingleton::get_coast_distance_texture() const {
 	return coast_distance_texture;
+}
+
+Ref<ArrayMesh> GameSingleton::generate_river_mesh(Vector2 const& corner, Vector2 const& size) const {
+	/* Each point of a river becomes two vertices at the same place, which the shader moves apart along their normals.
+	 * That way it can give rivers the same width on the screen at any zoom. */
+	PackedVector3Array vertices;
+	PackedVector3Array normals;
+	PackedVector2Array uvs; /* x is which side of the river the vertex is on (-1 or 1), y is the river's size */
+	PackedInt32Array indices;
+
+	const Vector2 scale = size / get_map_dims();
+	std::vector<MapGeometry::point_t> corners;
+	for (auto const& river : get_definition_manager().get_map_definition().get_rivers()) {
+		for (RiverSegment const& segment : river) {
+			corners.clear();
+			for (ivec2_t const& point : segment.get_points()) {
+				corners.push_back({ point.x + 0.5f, point.y + 0.5f });
+			}
+			const std::vector<MapGeometry::point_t> line = MapGeometry::smooth_pixel_line(corners);
+			if (line.size() < 2) {
+				continue;
+			}
+			const int32_t first_vertex = vertices.size();
+			for (size_t i = 0; i < line.size(); ++i) {
+				MapGeometry::point_t const& previous = line[i > 0 ? i - 1 : i];
+				MapGeometry::point_t const& next = line[i + 1 < line.size() ? i + 1 : i];
+				const Vector2 along = Vector2 { next.x - previous.x, next.y - previous.y }.normalized();
+				const Vector2 position = corner + Vector2 { line[i].x, line[i].y } * scale;
+				for (const float side : { -1.0f, 1.0f }) {
+					vertices.push_back({ position.x, 0.0f, position.y });
+					normals.push_back({ -along.y * side, 0.0f, along.x * side });
+					uvs.push_back({ side, static_cast<float>(segment.size) });
+				}
+				if (i > 0) {
+					const int32_t start = first_vertex + static_cast<int32_t>(i - 1) * 2;
+					for (const int32_t offset : { 0, 1, 2, 1, 3, 2 }) {
+						indices.push_back(start + offset);
+					}
+				}
+			}
+		}
+	}
+
+	Ref<ArrayMesh> mesh;
+	mesh.instantiate();
+	if (indices.is_empty()) {
+		return mesh;
+	}
+	Array arrays;
+	ERR_FAIL_COND_V(arrays.resize(Mesh::ARRAY_MAX) != OK, mesh);
+	arrays[Mesh::ARRAY_VERTEX] = vertices;
+	arrays[Mesh::ARRAY_NORMAL] = normals;
+	arrays[Mesh::ARRAY_TEX_UV] = uvs;
+	arrays[Mesh::ARRAY_INDEX] = indices;
+	mesh->add_surface_from_arrays(Mesh::PRIMITIVE_TRIANGLES, arrays);
+	return mesh;
 }
 
 /* The distance between the points in province_land_points, in map pixels. */
@@ -814,71 +867,18 @@ godot::Error GameSingleton::_load_map_images() {
 	}
 	_load_province_land_points();
 
+	/* Show the political map until another mapmode is chosen, e.g. in the lobby. */
+	Mapmode const* const political_mapmode =
+		get_definition_manager().get_mapmode_manager().get_mapmode_by_identifier("mapmode_political");
+	if (political_mapmode != nullptr) {
+		mapmode = political_mapmode;
+	}
+
 	if (_update_colour_image() != OK) {
 		err = FAILED;
 	}
 
 	return err;
-}
-
-godot::Error GameSingleton::_load_terrain_variants() {
-	ERR_FAIL_COND_V_MSG(terrain_texture.is_valid(), FAILED, "Terrain variants have already been loaded!");
-
-	static const StringName terrain_texturesheet_path = "map/terrain/texturesheet.tga";
-
-	AssetManager* asset_manager = AssetManager::get_singleton();
-	ERR_FAIL_NULL_V(asset_manager, FAILED);
-	// Load the terrain texture sheet and prepare to slice it up
-	Ref<Image> terrain_sheet = asset_manager->get_image(terrain_texturesheet_path, AssetManager::LOAD_FLAG_NONE);
-	ERR_FAIL_NULL_V_MSG(
-		terrain_sheet, FAILED, Utilities::format("Failed to load terrain texture sheet: %s", terrain_texturesheet_path)
-	);
-
-	static constexpr int32_t SHEET_DIMS = 8, SHEET_SIZE = SHEET_DIMS * SHEET_DIMS;
-
-	const int32_t sheet_width = terrain_sheet->get_width(), sheet_height = terrain_sheet->get_height();
-	ERR_FAIL_COND_V_MSG(
-		sheet_width < 1 || sheet_width % SHEET_DIMS != 0 || sheet_width != sheet_height,
-		FAILED,
-		Utilities::format(
-			"Invalid terrain texture sheet dims: %dx%d (must be square with dims positive multiples of %d)",
-			sheet_width,
-			sheet_height,
-			SHEET_DIMS
-		)
-	);
-	const int32_t slice_size = sheet_width / SHEET_DIMS;
-
-	TypedArray<Image> terrain_images;
-	ERR_FAIL_COND_V(terrain_images.resize(SHEET_SIZE + 1) != OK, FAILED);
-	{
-		/* This is a placeholder image so that we don't have to branch to avoid looking up terrain index 0 (water).
-		 * It should never appear in game, and so is bright red to to make it obvious if it slips through. */
-		const Ref<Image> water_image = Utilities::make_solid_colour_image(
-			{ 1.0f, 0.0f, 0.0f }, slice_size, slice_size, terrain_sheet->get_format()
-		);
-		ERR_FAIL_NULL_V_EDMSG(water_image, FAILED, "Failed to create water terrain image");
-		terrain_images[0] = water_image;
-	}
-
-	for (int32_t idx = 0; idx < SHEET_SIZE; ++idx) {
-		const Rect2i slice { idx % SHEET_DIMS * slice_size, idx / SHEET_DIMS * slice_size, slice_size, slice_size };
-		const Ref<Image> terrain_image = terrain_sheet->get_region(slice);
-
-		ERR_FAIL_COND_V_MSG(
-			terrain_image.is_null() || terrain_image->is_empty(),
-			FAILED,
-			Utilities::format("Failed to extract terrain texture slice %s from %s", slice, terrain_texturesheet_path)
-		);
-
-		terrain_images[idx + 1] = terrain_image;
-	}
-
-	terrain_texture.instantiate();
-	ERR_FAIL_COND_V_MSG(
-		terrain_texture->create_from_images(terrain_images) != OK, FAILED, "Failed to create terrain texture array!"
-	);
-	return OK;
 }
 
 godot::Error GameSingleton::_load_flag_sheet() {
@@ -1026,10 +1026,6 @@ godot::Error GameSingleton::load_defines_compatibility_mode(PackedStringArray co
 		err = FAILED;
 	}
 
-	if (_load_terrain_variants() != OK) {
-		UtilityFunctions::push_error("Failed to load terrain variants!");
-		err = FAILED;
-	}
 	if (_load_flag_sheet() != OK) {
 		UtilityFunctions::push_error("Failed to load flag sheet!");
 		err = FAILED;

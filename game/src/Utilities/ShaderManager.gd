@@ -6,14 +6,9 @@ const param_province_shape_subdivisions: StringName = &"province_shape_subdivisi
 const param_province_colour_tex: StringName = &"province_colour_tex"
 const param_province_owner_tex: StringName = &"province_owner_tex"
 const param_coast_distance_tex: StringName = &"coast_distance_tex"
-const param_drawn_map: StringName = &"drawn_map"
 const param_draw_country_borders: StringName = &"draw_country_borders"
 const param_hover_index: StringName = &"hover_index"
 const param_selected_index: StringName = &"selected_index"
-const param_terrain_tex: StringName = &"terrain_tex"
-const param_terrain_tile_factor: StringName = &"terrain_tile_factor"
-const param_colormap_land_tex: StringName = &"colormap_land_tex"
-const param_colormap_water_tex: StringName = &"colormap_water_tex"
 
 
 func _set_shader_texture(
@@ -34,15 +29,6 @@ func _set_shader_texture(
 		# this doesn't actually lose any precision, and even if it did it would be insignificant.
 		shader_material.set_shader_parameter(tile_factor_param, 1.0 / pixels_per_tile)
 	return err
-
-
-func _set_shader_asset_texture(
-	shader_material: ShaderMaterial, texture_param: StringName, texture_path: StringName,
-	tile_factor_param: StringName = &"", pixels_per_tile: float = 0.0
-) -> Error:
-	return _set_shader_texture(
-		shader_material, texture_param, AssetManager.get_texture(texture_path), tile_factor_param, pixels_per_tile
-	)
 
 
 func set_up_shader(material: Material, add_cosmetic_textures: bool) -> Error:
@@ -108,33 +94,6 @@ func set_up_shader(material: Material, add_cosmetic_textures: bool) -> Error:
 			GameSingleton.get_coast_distance_texture(),
 		) != OK:
 			push_error("Failed to set coast distance shader texture!")
-			ret = FAILED
-
-		# Terrain texture
-		const pixels_per_terrain_tile: float = 16.0
-		if _set_shader_texture(
-			shader_material,
-			param_terrain_tex, GameSingleton.get_terrain_texture(),
-			param_terrain_tile_factor, pixels_per_terrain_tile
-		) != OK:
-			push_error("Failed to set terrain shader texture array!")
-			ret = FAILED
-
-		# Land colormap
-		if _set_shader_asset_texture(
-			shader_material,
-			param_colormap_land_tex,
-			&"map/terrain/colormap.dds",
-		) != OK:
-			push_error("Failed to set land colormap shader texture!")
-			ret = FAILED
-		# Water colormap
-		if _set_shader_asset_texture(
-			shader_material,
-			param_colormap_water_tex,
-			&"map/terrain/colormap_water.dds",
-		) != OK:
-			push_error("Failed to set water colormap shader texture!")
 			ret = FAILED
 
 	return ret

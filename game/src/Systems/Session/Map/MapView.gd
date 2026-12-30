@@ -76,6 +76,7 @@ var _viewport_dims: Vector2 = Vector2(1, 1)
 
 @export var _map_text: MapText
 @export var _country_names: CountryNames
+@export var _rivers: MeshInstance3D
 @export var validMoveMarkers: ValidMoveMarkers
 @export var selectionMarkers: SelectionMarkers
 
@@ -153,6 +154,13 @@ func _ready() -> void:
 	(_map_background_instance.mesh as PlaneMesh).set_size(Vector2(scaled_dims.x, scaled_dims.z))
 
 	_map_text.generate_map_names()
+
+	_rivers.mesh = GameSingleton.generate_river_mesh(_map_mesh_corner, _map_mesh_dims)
+	# The map repeats at its left and right edges
+	for offset: float in [-_map_mesh_dims.x, _map_mesh_dims.x]:
+		var repeated_rivers: MeshInstance3D = _rivers.duplicate()
+		repeated_rivers.position.x += offset
+		add_child(repeated_rivers)
 
 	_country_names.generate_country_names()
 	GameSingleton.province_owners_changed.connect(_country_names.generate_country_names)
@@ -269,10 +277,6 @@ func _update_province_hover() -> void:
 
 
 func _on_mapmode_changed(index: int) -> void:
-	_map_shader_material.set_shader_parameter(
-		GameLoader.ShaderManager.param_drawn_map,
-		GameSingleton.is_parchment_mapmode_allowed(),
-	)
 	_is_political_mapmode = GameSingleton.get_mapmode_identifier(index) == _political_mapmode
 	_map_shader_material.set_shader_parameter(
 		GameLoader.ShaderManager.param_draw_country_borders,
