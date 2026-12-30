@@ -77,6 +77,13 @@ func _draw() -> void:
 	_draw_frame()
 
 
+# With an edge that isn't jagged
+func _draw_smooth_polygon(points: PackedVector2Array, colour: Color) -> void:
+	draw_colored_polygon(points, colour)
+	points.push_back(points[0])
+	draw_polyline(points, colour, 0.5, true)
+
+
 func _draw_clouds(width: float) -> void:
 	for cloud: int in 5:
 		var centre := Vector2(_random.randf_range(0.0, width), _random.randf_range(8.0, 34.0))
@@ -85,7 +92,7 @@ func _draw_clouds(width: float) -> void:
 			draw_set_transform_matrix(
 				Transform2D(0.0, Vector2(2.6, 0.8) * size.y / _GRID, 0.0, (centre + offset) * size.y / _GRID)
 			)
-			draw_circle(Vector2.ZERO, _random.randf_range(3.0, 6.0), Color(1.0, 0.98, 0.92, 0.16))
+			draw_circle(Vector2.ZERO, _random.randf_range(3.0, 6.0), Color(1.0, 0.98, 0.92, 0.16), true, -1.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * size.y / _GRID)
 
 
@@ -110,7 +117,7 @@ func _draw_hills(width: float, base: float, relief: float, colour: Color) -> Pac
 			[colour.lightened(0.1), colour.lightened(0.1), bottom, bottom]
 		)
 		ridge.push_back(Vector2(left, heights[index]))
-	draw_polyline(ridge, _OUTLINE, 0.7)
+	draw_polyline(ridge, _OUTLINE, 0.7, true)
 	return heights
 
 
@@ -123,13 +130,13 @@ func _draw_peaks(width: float, relief: float, colour: Color) -> void:
 		var left := Vector2(x - half, 70.0)
 		var right := Vector2(x + half, 70.0)
 		var middle := Vector2(x + half * 0.15, 70.0)
-		draw_colored_polygon([top, middle, left], colour.lightened(0.15))
-		draw_colored_polygon([top, right, middle], colour.darkened(0.2))
+		_draw_smooth_polygon([top, middle, left], colour.lightened(0.15))
+		_draw_smooth_polygon([top, right, middle], colour.darkened(0.2))
 		# Snow
-		draw_colored_polygon(
+		_draw_smooth_polygon(
 			[top, top.lerp(middle, 0.42), top.lerp(left, 0.2), top.lerp(left, 0.36)], Color("f4f2ea")
 		)
-		draw_colored_polygon([top, top.lerp(right, 0.33), top.lerp(right, 0.2), top.lerp(middle, 0.42)], Color("c9d0d8"))
+		_draw_smooth_polygon([top, top.lerp(right, 0.33), top.lerp(right, 0.2), top.lerp(middle, 0.42)], Color("c9d0d8"))
 		x += _random.randf_range(24.0, 44.0)
 
 
@@ -141,12 +148,12 @@ func _draw_fields(width: float) -> void:
 		var field: PackedVector2Array = [
 			Vector2(x + 6, 71), Vector2(x + field_width + 4, 71), Vector2(x + field_width - 2, 82), Vector2(x - 4, 82),
 		]
-		draw_colored_polygon(field, colours[_random.randi() % colours.size()])
+		_draw_smooth_polygon(field, colours[_random.randi() % colours.size()])
 		for row: int in 5:
 			var share: float = (row + 1) / 6.0
-			draw_line(field[0].lerp(field[1], share), field[3].lerp(field[2], share), Color(0.3, 0.2, 0.05, 0.25), 0.7)
+			draw_line(field[0].lerp(field[1], share), field[3].lerp(field[2], share), Color(0.3, 0.2, 0.05, 0.25), 0.7, true)
 		field.push_back(field[0])
-		draw_polyline(field, _OUTLINE, 0.6)
+		draw_polyline(field, _OUTLINE, 0.6, true)
 		x += field_width + 2.0
 
 
@@ -172,60 +179,60 @@ func _draw_plants(width: float, heights: PackedFloat32Array, plants: Plants, cou
 			Plants.CACTI:
 				_draw_cactus(place, plant_size)
 			Plants.SHRUBS:
-				draw_circle(place, 2.2 * plant_size, ground.darkened(0.2 + shade))
-				draw_circle(place + Vector2(2.4, 0.4) * plant_size, 1.6 * plant_size, ground.darkened(0.3 + shade))
+				draw_circle(place, 2.2 * plant_size, ground.darkened(0.2 + shade), true, -1.0, true)
+				draw_circle(place + Vector2(2.4, 0.4) * plant_size, 1.6 * plant_size, ground.darkened(0.3 + shade), true, -1.0, true)
 
 
 func _draw_leafy_tree(place: Vector2, plant_size: float, colour: Color) -> void:
-	draw_line(place, place - Vector2(0, 8) * plant_size, Color("4a3322"), 1.4 * plant_size)
-	draw_circle(place + Vector2(1.2, -9.5) * plant_size, 5.2 * plant_size, colour.darkened(0.2))
-	draw_circle(place + Vector2(-2.4, -10) * plant_size, 4.0 * plant_size, colour)
-	draw_circle(place + Vector2(0.4, -13) * plant_size, 4.0 * plant_size, colour.lightened(0.12))
+	draw_line(place, place - Vector2(0, 8) * plant_size, Color("4a3322"), 1.4 * plant_size, true)
+	draw_circle(place + Vector2(1.2, -9.5) * plant_size, 5.2 * plant_size, colour.darkened(0.2), true, -1.0, true)
+	draw_circle(place + Vector2(-2.4, -10) * plant_size, 4.0 * plant_size, colour, true, -1.0, true)
+	draw_circle(place + Vector2(0.4, -13) * plant_size, 4.0 * plant_size, colour.lightened(0.12), true, -1.0, true)
 
 
 func _draw_fir_tree(place: Vector2, plant_size: float, colour: Color) -> void:
-	draw_line(place, place - Vector2(0, 4) * plant_size, Color("4a3322"), 1.4 * plant_size)
+	draw_line(place, place - Vector2(0, 4) * plant_size, Color("4a3322"), 1.4 * plant_size, true)
 	for layer: int in 3:
 		var bottom: Vector2 = place - Vector2(0, 3.0 + layer * 5.0) * plant_size
 		var half: float = (5.4 - layer * 1.3) * plant_size
 		var top: Vector2 = bottom - Vector2(0, 8) * plant_size
-		draw_colored_polygon([top, bottom, bottom - Vector2(half, 0)], colour.lightened(0.1))
-		draw_colored_polygon([top, bottom + Vector2(half, 0), bottom], colour.darkened(0.2))
+		_draw_smooth_polygon([top, bottom, bottom - Vector2(half, 0)], colour.lightened(0.1))
+		_draw_smooth_polygon([top, bottom + Vector2(half, 0), bottom], colour.darkened(0.2))
 
 
 func _draw_palm(place: Vector2, plant_size: float, colour: Color) -> void:
 	var top: Vector2 = place + Vector2(2.0, -17.0) * plant_size
-	draw_polyline([place, place + Vector2(0.4, -9) * plant_size, top], Color("6b4a2a"), 1.5 * plant_size)
+	draw_polyline([place, place + Vector2(0.4, -9) * plant_size, top], Color("6b4a2a"), 1.5 * plant_size, true)
 	for leaf: int in 7:
 		var direction := Vector2.from_angle(PI + leaf * PI / 6.0)
 		var middle: Vector2 = top + direction * 5.0 * plant_size
 		draw_polyline(
 			[top, middle, middle + Vector2(direction.x * 3.4, 3.6) * plant_size],
-			colour.darkened(0.1 * (leaf % 3)), 1.9 * plant_size
+			colour.darkened(0.1 * (leaf % 3)), 1.9 * plant_size, true
 		)
 
 
 func _draw_reeds(place: Vector2, plant_size: float) -> void:
 	draw_set_transform_matrix(Transform2D(0.0, Vector2(2.4, 0.4) * size.y / _GRID, 0.0, place * size.y / _GRID))
-	draw_circle(Vector2.ZERO, 3.4 * plant_size, Color("8fa9ad", 0.7))
+	draw_circle(Vector2.ZERO, 3.4 * plant_size, Color("8fa9ad", 0.7), true, -1.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * size.y / _GRID)
 	for reed: int in 4:
 		var bottom: Vector2 = place + Vector2(reed * 1.6 - 2.4, 0.4) * plant_size
 		var top: Vector2 = bottom + Vector2(reed * 0.5 - 0.8, -7.0 - reed % 2 * 2.0) * plant_size
-		draw_line(bottom, top, Color("4d5f33"), 0.6 * plant_size)
-		draw_line(top, top.lerp(bottom, 0.28), Color("6b4a2a"), 1.3 * plant_size)
+		draw_line(bottom, top, Color("4d5f33"), 0.6 * plant_size, true)
+		draw_line(top, top.lerp(bottom, 0.28), Color("6b4a2a"), 1.3 * plant_size, true)
 
 
 func _draw_cactus(place: Vector2, plant_size: float) -> void:
 	var colour := Color("5b7a45")
-	draw_line(place, place - Vector2(0, 11) * plant_size, colour, 2.2 * plant_size)
+	draw_line(place, place - Vector2(0, 11) * plant_size, colour, 2.2 * plant_size, true)
 	draw_polyline(
 		[place + Vector2(0, -5) * plant_size, place + Vector2(3.4, -5) * plant_size, place + Vector2(3.4, -9) * plant_size],
-		colour, 1.6 * plant_size
+		colour, 1.6 * plant_size, true
 	)
 	draw_polyline(
 		[place + Vector2(0, -4) * plant_size, place + Vector2(-3, -4) * plant_size, place + Vector2(-3, -7.5) * plant_size],
-		colour.darkened(0.12), 1.6 * plant_size
+		colour.darkened(0.12), 1.6 * plant_size, true
 	)
 
 
