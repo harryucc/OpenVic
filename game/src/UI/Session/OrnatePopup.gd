@@ -87,6 +87,7 @@ func _close(control: Control) -> void:
 
 # Panels grow by themselves, but never shrink back
 func _fit() -> void:
+	scale = get_even_scale(self)
 	size = get_combined_minimum_size()
 	_place()
 
@@ -95,12 +96,13 @@ func _place() -> void:
 	if not _target:
 		return
 	var screen: Vector2 = get_parent_area_size()
-	var x: float = _window.global_position.x + _window.size.x + GAP
-	if x + size.x + GAP > screen.x:
+	var width: float = size.x * scale.x
+	var x: float = _window.global_position.x + _window.size.x * _window.scale.x + GAP
+	if x + width + GAP > screen.x:
 		# On the other side if there is no space, or at least within the screen
-		x = _window.global_position.x - size.x - GAP
+		x = _window.global_position.x - width - GAP
 		if x < GAP:
-			x = screen.x - size.x - GAP
+			x = screen.x - width - GAP
 	global_position = Vector2(
 		x,
 		clampf(_target.global_position.y - 12.0, GAP, maxf(screen.y - size.y - GAP, GAP))

@@ -6,28 +6,39 @@ extends Control
 ## Another slice is under the mouse
 signal hovered_slice_changed
 
-const _POINTS: int = 72
-const _RING: float = 3.0
+const _SHADER: Shader = preload("res://src/UI/Session/OrnatePieChart.gdshader")
+# The same number as in the shader
+const _MAX_SLICES: int = 64
+
+var _material := ShaderMaterial.new()
 
 var slices: Array:
 	set(value):
 		if slices != value:
 			slices = value
 			_update_hovered_slice()
-			queue_redraw()
+			_update_slices()
 
 ## The number of the slice under the mouse, -1 if there is none
 var hovered_slice: int = -1:
 	set(value):
 		if hovered_slice != value:
 			hovered_slice = value
-			queue_redraw()
+			_material.set_shader_parameter(&"hovered_slice", value)
 			hovered_slice_changed.emit()
 
 
 func _init(diameter: float) -> void:
 	custom_minimum_size = Vector2.ONE * diameter
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_material.shader = _SHADER
+	_material.set_shader_parameter(&"empty_colour", OrnatePanel.PARCHMENT_EDGE_COLOUR)
+	_material.set_shader_parameter(&"ink", OrnatePanel.INK)
+	_material.set_shader_parameter(&"outline", OrnatePanel.OUTLINE)
+	_material.set_shader_parameter(&"gold_light", OrnatePanel.GOLD_LIGHT)
+	_material.set_shader_parameter(&"gold", OrnatePanel.GOLD)
+	_material.set_shader_parameter(&"gold_dark", OrnatePanel.GOLD_DARK)
+	material = _material
 	resized.connect(queue_redraw)
 	mouse_exited.connect(func() -> void: hovered_slice = -1)
 
@@ -38,7 +49,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _has_point(point: Vector2) -> bool:
-	return point.distance_to(size / 2) <= _get_radius() + _RING
+	return point.distance_to(size / 2) <= _get_radius()
 
 
 func get_total_weight() -> float:
@@ -49,12 +60,12 @@ func get_total_weight() -> float:
 
 
 func _get_radius() -> float:
-	return minf(size.x, size.y) / 2 - _RING
+	return minf(size.x, size.y) / 2
 
 
 func _update_hovered_slice() -> void:
 	var position_from_centre: Vector2 = get_local_mouse_position() - size / 2
-	if position_from_centre.length() > _get_radius() + _RING:
+	if position_from_centre.length() > _get_radius():
 		hovered_slice = -1
 		return
 	# Clockwise from the top, like the slices
@@ -67,43 +78,24 @@ func _update_hovered_slice() -> void:
 	hovered_slice = -1
 
 
-func _draw() -> void:
-	var centre: Vector2 = size / 2
-	var radius: float = _get_radius()
-	draw_circle(centre, radius, OrnatePanel.PARCHMENT_EDGE_COLOUR)
-
+func _update_slices() -> void:
+	var ends: PackedFloat32Array
+	var colours: PackedColorArray
 	var total: float = get_total_weight()
 	if total > 0.0:
-		var start: float = -PI / 2
-		for index: int in slices.size():
-			var angle: float = slices[index][&"weight"] / total * TAU
-			var colour: Color = slices[index][&"colour"]
-			if index == hovered_slice:
-				colour = colour.lightened(0.25)
-			_draw_slice(centre, radius, start, angle, colour)
-			start += angle
-		if slices.size() > 1:
-			start = -PI / 2
-			for slice: Dictionary in slices:
-				draw_line(centre, centre + Vector2.from_angle(start) * radius, Color(OrnatePanel.INK, 0.5), 1.0, true)
-				start += slice[&"weight"] / total * TAU
-
-	# Light from the top left, and the ring
-	draw_circle(centre + Vector2(-0.22, -0.28) * radius, radius * 0.6, Color(1.0, 1.0, 1.0, 0.09), true, -1.0, true)
-	draw_arc(centre, radius - 1.0, 0.0, TAU, _POINTS, Color(0.0, 0.0, 0.0, 0.25), 2.0, true)
-	draw_arc(centre, radius + 0.5, 0.0, TAU, _POINTS, OrnatePanel.OUTLINE, 1.0, true)
-	draw_arc(centre, radius + 1.5, 0.0, TAU, _POINTS, OrnatePanel.GOLD, 1.5, true)
-	draw_arc(centre, radius + 2.6, 0.0, TAU, _POINTS, OrnatePanel.GOLD_DARK, 0.8, true)
+		var end: float = 0.0
+		# If there are ever more slices than this, the last one that fits takes the rest of the circle
+		for slice: Dictionary in slices.slice(0, _MAX_SLICES):
+			end += slice[&"weight"] / total
+			ends.push_back(end)
+			colours.push_back(slice[&"colour"])
+	_material.set_shader_parameter(&"slice_count", ends.size())
+	ends.resize(_MAX_SLICES)
+	colours.resize(_MAX_SLICES)
+	_material.set_shader_parameter(&"ends", ends)
+	_material.set_shader_parameter(&"colours", colours)
 
 
-func _draw_slice(centre: Vector2, radius: float, start: float, angle: float, colour: Color) -> void:
-	# As triangles, because very thin slices aren't valid polygons
-	var steps: int = maxi(ceili(angle / TAU * _POINTS), 1)
-	for step: int in steps:
-		draw_primitive(
-			[
-				centre, centre + Vector2.from_angle(start + angle * step / steps) * radius,
-				centre + Vector2.from_angle(start + angle * (step + 1) / steps) * radius,
-			],
-			[colour, colour, colour], []
-		)
+func _draw() -> void:
+	var radius: float = _get_radius()
+	draw_rect(Rect2(size / 2 - Vector2.ONE * radius, Vector2.ONE * radius * 2), Color.WHITE)
