@@ -1,18 +1,19 @@
 ARMY_NO_ROUTE;No route there
 ARMY_LEADER;Led by {name}
 ARMY_NO_LEADER;No leader
-ARMY_MEN;{count} men
+ARMY_BRIGADES;Brigades: {count} ({men} men)
+ARMY_ORGANISATION;Organisation
+ARMY_STRENGTH;Strength
 ARMY_SHIPS;Ships: {count}
 ARMY_STATUS;{size}, organisation {organisation}, strength {strength}
 ARMY_STANDING;In {location}
 ARMY_OCCUPYING;In {location}, occupying it: {progress} done
 ARMY_MOVING;In {location}, moving to {destination}, arrives {date}
-ARMY_UNIT;{name}, organisation {organisation}, strength {strength}
-ARMY_TYPE;{count} {type}, organisation {organisation}, strength {strength}
+ARMY_TYPE;{count} {type}
 ARMY_TYPE_TOOLTIP;Tick all of this type, to split them off together.
 ARMY_SEVERAL;{count} selected
 ARMY_SEVERAL_HINT;Click one to select only that one.
-ARMY_GROUP;{name}: {size}, {location}
+ARMY_GROUP;{name} ({count}), {location}
 ARMY_SPLIT;Split in half
 ARMY_SPLIT_TOOLTIP;Moves half of the units into a new army or fleet in the same place.
 ARMY_DETACH;Split off ticked
