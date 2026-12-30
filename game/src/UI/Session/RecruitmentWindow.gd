@@ -5,7 +5,7 @@ extends InfoWindow
 
 const GROUP: StringName = &"recruitment_window"
 
-const WINDOW_SIZE := Vector2(560, 520)
+const WINDOW_SIZE := Vector2(600, 540)
 
 var _is_navy: bool = false
 # The type which is picked
@@ -33,12 +33,13 @@ func _init() -> void:
 	for is_navy: bool in [false, true]:
 		var key: StringName = &"RECRUIT_NAVY_TAB" if is_navy else &"RECRUIT_ARMY_TAB"
 		_tab_buttons.push_back(_add_button(tabs, String(key), open.bind(is_navy)))
+		style_open_tab(_tab_buttons.back())
 		_tab_buttons.back().auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 
 	_type_list = _add_list()
-	_type_note = _add_label(_column, "", NOTE_COLOUR, 13)
+	_type_note = _add_label(_column, "", NOTE_COLOUR, TEXT_SIZE)
 	_province_list = _add_list()
-	_recruitment_title = _add_label(_column, "", TEXT_COLOUR, 15)
+	_recruitment_title = _add_label(_column, "", TEXT_COLOUR, HEADING_SIZE)
 	_recruitment_list = _add_list()
 
 
@@ -119,7 +120,7 @@ func _update_provinces() -> void:
 		var place: String = province[&"name"]
 		if province[&"state"] and province[&"state"] != place:
 			place += ", " + province[&"state"]
-		_add_label(row, place, TEXT_COLOUR, 13).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_add_label(row, place, TEXT_COLOUR, TEXT_SIZE).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_add_button(row, tr(&"RECRUIT_BUILD" if _is_navy else &"RECRUIT_ONE"), _recruit.bind(province, 1))
 		if province[&"amount"] > 1:
 			_add_button(
@@ -142,7 +143,7 @@ func _update_recruitments() -> void:
 		for id: int in ids:
 			var row := HBoxContainer.new()
 			_recruitment_list.add_child(row)
-			_add_label(row, "", TEXT_COLOUR, 13).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_add_label(row, "", TEXT_COLOUR, TEXT_SIZE).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_add_button(row, tr(&"RECRUIT_CANCEL"), RecruitmentSingleton.cancel.bind(id))
 
 	for index: int in recruitments.size():

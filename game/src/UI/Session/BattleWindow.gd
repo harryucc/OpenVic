@@ -3,7 +3,7 @@ extends InfoWindow
 
 ## One battle while it is fought, and its result afterwards. Opened by the markers on the map and by WarList.
 
-const WINDOW_SIZE := Vector2(560, 440)
+const WINDOW_SIZE := Vector2(600, 540)
 
 # See BattleSingleton.get_battle, 0 is none
 var _battle_id: int = 0
@@ -46,7 +46,7 @@ func _update() -> void:
 	if battle[&"is_over"]:
 		return
 
-	_add_text(tr(&"BATTLE_LINES"), TEXT_COLOUR, 14)
+	_add_heading(tr(&"BATTLE_LINES"))
 	var lines := BattleLines.new()
 	lines.show_lines(attacker, defender)
 	_column.add_child(lines)
@@ -68,15 +68,15 @@ func _add_result(battle: Dictionary) -> void:
 			winner = &"defender"
 
 	if winner == &"":
-		_add_text(tr(&"BATTLE_NO_WINNER"), TEXT_COLOUR, 16)
+		_add_text(tr(&"BATTLE_NO_WINNER"), TEXT_COLOUR, HEADING_SIZE)
 	elif player_side == &"":
 		_add_text(
-			tr(&"BATTLE_WINNER").format({ "country": battle[winner][&"countries"][0] }), TEXT_COLOUR, 16
+			tr(&"BATTLE_WINNER").format({ "country": battle[winner][&"countries"][0] }), TEXT_COLOUR, HEADING_SIZE
 		)
 	elif player_side == winner:
-		_add_text(tr(&"BATTLE_WON"), GOOD_COLOUR, 16)
+		_add_text(tr(&"BATTLE_WON"), GOOD_COLOUR, HEADING_SIZE)
 	else:
-		_add_text(tr(&"BATTLE_LOST"), BAD_COLOUR, 16)
+		_add_text(tr(&"BATTLE_LOST"), BAD_COLOUR, HEADING_SIZE)
 	_add_text(
 		tr(&"BATTLE_DATES").format({ "start": battle[&"start_date"], "end": battle[&"end_date"] }), NOTE_COLOUR
 	)
@@ -93,27 +93,27 @@ func _add_side(parent: Control, side: Dictionary, title_key: StringName, is_over
 	stripe.color = side[&"colour"]
 	stripe.custom_minimum_size.y = 6.0
 	column.add_child(stripe)
-	_add_label(column, tr(title_key), NOTE_COLOUR, 13)
-	_add_label(column, ", ".join(side[&"countries"]), TEXT_COLOUR, 16)
+	_add_label(column, tr(title_key), NOTE_COLOUR, TEXT_SIZE)
+	_add_label(column, ", ".join(side[&"countries"]), TEXT_COLOUR, HEADING_SIZE)
 	if not is_over:
 		var leader: String = side[&"leader"]
 		_add_label(
-			column, tr(&"ARMY_LEADER").format({ "name": leader }) if leader else tr(&"ARMY_NO_LEADER"), TEXT_COLOUR, 13
+			column, tr(&"ARMY_LEADER").format({ "name": leader }) if leader else tr(&"ARMY_NO_LEADER"), TEXT_COLOUR, TEXT_SIZE
 		)
 		_add_label(column, tr(&"BATTLE_MEN").format({
 			"men": GUINode.int_to_string_commas(side[&"men"]),
 			"initial": GUINode.int_to_string_commas(side[&"initial_men"]),
-		}), TEXT_COLOUR, 13)
+		}), TEXT_COLOUR, TEXT_SIZE)
 		_add_label(column, tr(&"BATTLE_ORGANISATION").format({
 			"organisation": "%d%%" % roundi(side[&"organisation"] * 100.0),
-		}), TEXT_COLOUR, 13)
+		}), TEXT_COLOUR, TEXT_SIZE)
 		_add_label(column, tr(&"BATTLE_DICE").format({
 			"dice": side[&"dice"], "bonus": "%+d" % side[&"bonus"],
-		}), TEXT_COLOUR, 13)
+		}), TEXT_COLOUR, TEXT_SIZE)
 	else:
 		_add_label(column, tr(&"BATTLE_INITIAL_MEN").format({
 			"men": GUINode.int_to_string_commas(side[&"initial_men"]),
-		}), TEXT_COLOUR, 13)
+		}), TEXT_COLOUR, TEXT_SIZE)
 	_add_label(column, tr(&"BATTLE_LOSSES").format({
 		"men": GUINode.int_to_string_commas(side[&"losses"]),
-	}), BAD_COLOUR, 13)
+	}), BAD_COLOUR, TEXT_SIZE)

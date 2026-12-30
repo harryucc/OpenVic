@@ -27,7 +27,7 @@ const TERMS_KEYS: Dictionary = {
 	Terms.CONCEDE: &"WAR_OFFER_CONCEDE",
 }
 
-const WINDOW_SIZE := Vector2(520, 440)
+const WINDOW_SIZE := Vector2(570, 530)
 const MAX_NAMES: int = 8
 
 # Only one of these is set while the window is open
@@ -112,7 +112,7 @@ func _show_options(options: Dictionary) -> void:
 	if options[&"player_allies"]:
 		_add_text(tr(&"WAR_PLAYER_ALLIES").format({ "countries": _join(options[&"player_allies"]) }), GOOD_COLOUR)
 
-	_add_text(tr(&"WAR_PICK_DEMAND").format({ "infamy": "%.1f" % options[&"infamy"] }), TEXT_COLOUR)
+	_add_heading(tr(&"WAR_PICK_DEMAND").format({ "infamy": "%.1f" % options[&"infamy"] }))
 	_add_demands(options[&"demands"], options[&"name"], &"WAR_DECLARE", func() -> void:
 		WarSingleton.declare_war(_country, _picked_demand[&"demand"], _picked_demand[&"province"])
 		close()
@@ -158,17 +158,17 @@ func _show_war(war: Dictionary) -> void:
 	_title_label.text = war[&"title"]
 	_add_text(
 		tr(&"WAR_SCORE").format({ "score": _format_score(war[&"score"]), "date": war[&"start_date"] }),
-		_get_score_colour(war[&"score"]), 15
+		_get_score_colour(war[&"score"]), HEADING_SIZE
 	)
 	_add_text(tr(&"WAR_FRIENDS").format({ "countries": _join(war[&"friends"]) }), TEXT_COLOUR)
 
-	_add_text(tr(&"WAR_GOALS"), TEXT_COLOUR, 15)
+	_add_heading(tr(&"WAR_GOALS"))
 	for goal: Dictionary in war[&"goals"]:
 		_add_text(tr(&"WAR_GOAL").format({
 			"country": goal[&"country"], "demand": _describe_demand(goal, goal[&"target"]),
 		}), TEXT_COLOUR)
 
-	_add_text(tr(&"WAR_ENEMIES"), TEXT_COLOUR, 15)
+	_add_heading(tr(&"WAR_ENEMIES"))
 	var enemies: Array[Dictionary] = war[&"enemies"]
 	var picked_enemy: Dictionary = {}
 	for enemy: Dictionary in enemies:
@@ -185,12 +185,14 @@ func _show_war(war: Dictionary) -> void:
 		var enemy_button: Button = _add_button(enemy_row, "%s (%s)" % [
 			enemy[&"name"], _format_score(enemy[&"score"]),
 		], _pick_enemy.bind(enemy[&"country"]))
-		enemy_button.disabled = enemy == picked_enemy
+		if enemy == picked_enemy:
+			enemy_button.disabled = true
+			style_open_tab(enemy_button)
 
 	_add_peace_offers(picked_enemy)
 
 	if picked_enemy[&"demands"]:
-		_add_text(tr(&"WAR_ADD_GOAL_HINT"), TEXT_COLOUR, 15)
+		_add_heading(tr(&"WAR_ADD_GOAL_HINT"))
 		_add_demands(picked_enemy[&"demands"], picked_enemy[&"name"], &"WAR_ADD_GOAL", func() -> void:
 			WarSingleton.add_war_goal(_war_id, _enemy, _picked_demand[&"demand"], _picked_demand[&"province"])
 			_picked_demand = {}
@@ -216,7 +218,7 @@ func _add_peace_offers(enemy: Dictionary) -> void:
 		if offer[&"terms"] == Terms.DEMAND:
 			text += " " + tr(&"WAR_OFFER_COST").format({ "cost": roundi(offer[&"cost"]) })
 		var label: Label = _add_label(
-			row, text, BAD_COLOUR if button.disabled else TEXT_COLOUR, 13
+			row, text, BAD_COLOUR if button.disabled else TEXT_COLOUR, TEXT_SIZE
 		)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
