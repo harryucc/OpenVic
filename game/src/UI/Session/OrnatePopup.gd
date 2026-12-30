@@ -62,18 +62,24 @@ func set_text(control: Control, title: String, details: String = "") -> void:
 		_open(control)
 
 
+## For controls which are about to be freed.
+func forget(control: Control) -> void:
+	_close(control)
+	_texts.erase(control)
+
+
 func close() -> void:
 	_target = null
 	hide()
 
 
 func _open(control: Control) -> void:
+	# Also without a text, as it can get one while the mouse stays there
+	_target = control
 	var text: String = _texts.get(control, "")
 	if text.is_empty():
-		if control == _target:
-			close()
+		hide()
 		return
-	_target = control
 	if _text.text != text:
 		_text.text = text
 	show()
