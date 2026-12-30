@@ -332,7 +332,8 @@ func _update_layout() -> void:
 		_party_icon = _find_party_icon()
 		_update_country_details()
 
-	var background: Rect2 = _get_rect_in_window(_main_bg)
+	# The picture of the window has empty space below its frame
+	var background: Rect2 = _window.get_global_transform().affine_inverse() * ScreenLayout.get_opaque_rect(_main_bg)
 	var viewport_bottom: float = (
 		_window.get_global_transform().affine_inverse() * Vector2(0, get_viewport_rect().size.y)
 	).y

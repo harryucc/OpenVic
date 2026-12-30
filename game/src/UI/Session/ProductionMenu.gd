@@ -23,7 +23,6 @@ const NOTE_COLOUR := Color(0.4, 0.36, 0.3)
 const SELECTED_COLOUR := Color(0.72, 0.62, 0.45)
 
 const MARGIN: float = 8.0
-const DEFAULT_TOP: float = 110.0
 const MAX_SIZE := Vector2(1060, 760)
 const STATE_LIST_WIDTH: float = 420.0
 
@@ -150,13 +149,9 @@ func _create_state_tree(parent: Control) -> void:
 	parent.add_child(_state_tree)
 
 
-# Below the top bar, which is the parent of this node
+# Below the top bar and the flag, which belong to the parent of this node
 func _update_layout() -> void:
-	var top: float = DEFAULT_TOP
-	var top_bar_background: Control = get_node_or_null(^"../topbar/topbar_bg") as Control
-	if top_bar_background and top_bar_background.size.y > 0.0:
-		top = (get_global_transform().affine_inverse() * top_bar_background.get_global_rect().end).y
-	top += MARGIN
+	var top: float = ScreenLayout.get_top(self)
 	_panel.position = Vector2(MARGIN, top)
 	_panel.size = (size - Vector2(MARGIN * 2.0, top + MARGIN)).min(MAX_SIZE).max(Vector2(400, 200))
 
