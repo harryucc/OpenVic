@@ -28,6 +28,8 @@ void PlayerSingleton::_bind_methods() {
 
 	// Player country
 	OV_BIND_METHOD(PlayerSingleton::set_player_country_by_province_number, { "province_number" });
+	OV_BIND_METHOD(PlayerSingleton::set_player_country_by_identifier, { "country_identifier" });
+	OV_BIND_METHOD(PlayerSingleton::get_player_country_identifier);
 	OV_BIND_METHOD(PlayerSingleton::get_player_country_capital_position);
 
 	// Selected province
@@ -129,6 +131,9 @@ void PlayerSingleton::set_player_country(CountryInstance* new_player_country) {
 
 	SPDLOG_INFO("Set player country to: {}", ovfmt::validate(player_country));
 
+	// The population menu lists the player's own states
+	MenuSingleton::get_singleton()->_population_menu_update_provinces();
+
 	game_singleton._on_gamestate_updated();
 }
 
@@ -142,6 +147,22 @@ void PlayerSingleton::set_player_country_by_province_number(int32_t province_num
 	ERR_FAIL_NULL(province_instance);
 
 	set_player_country(province_instance->get_owner());
+}
+
+void PlayerSingleton::set_player_country_by_identifier(String const& country_identifier) {
+	InstanceManager* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
+	ERR_FAIL_NULL(instance_manager);
+
+	CountryInstance* country = instance_manager->get_country_instance_manager().get_country_instance_by_identifier(
+		convert_to<std::string>(country_identifier)
+	);
+	ERR_FAIL_NULL(country);
+
+	set_player_country(country);
+}
+
+String PlayerSingleton::get_player_country_identifier() const {
+	return player_country != nullptr ? convert_to<String>(player_country->get_identifier()) : String {};
 }
 
 Vector2 PlayerSingleton::get_player_country_capital_position() const {

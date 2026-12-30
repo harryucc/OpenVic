@@ -84,6 +84,7 @@ void GameSingleton::_bind_methods() {
 	OV_BIND_METHOD(GameSingleton::get_map_dims);
 	OV_BIND_METHOD(GameSingleton::get_map_aspect_ratio);
 	OV_BIND_METHOD(GameSingleton::get_bookmark_start_position);
+	OV_BIND_METHOD(GameSingleton::get_province_owner_identifier, { "province_number" });
 	OV_BIND_METHOD(GameSingleton::get_terrain_texture);
 	OV_BIND_METHOD(GameSingleton::get_flag_dims);
 	OV_BIND_METHOD(GameSingleton::get_flag_sheet_texture);
@@ -243,6 +244,13 @@ godot::Error GameSingleton::setup_game(int32_t bookmark_index) {
 		bookmark_index_t(bookmark_index)
 	);
 	ERR_FAIL_NULL_V_MSG(bookmark, FAILED, Utilities::format("Failed to get bookmark with index: %d", bookmark_index));
+
+	/* The game is set up while the player is still choosing a country, so they can go back and pick another start date. */
+	if (get_instance_manager() != nullptr) {
+		ERR_FAIL_COND_V_MSG(is_game_session_active(), FAILED, "Cannot setup a game while another one is being played!");
+		end_game_session();
+	}
+
 	bool ret = game_manager.setup_instance(*bookmark);
 
 	// TODO - remove this temporary crime assignment
@@ -257,12 +265,18 @@ godot::Error GameSingleton::setup_game(int32_t bookmark_index) {
 		province.set_crime(crime_manager.get_crime_modifier_by_index(crime_index));
 	}
 
-	ret &= MenuSingleton::get_singleton()->_population_menu_update_provinces() == OK;
-
-	// TODO - replace with actual starting country
-	CountryInstance* starting_country = instance_manager->get_country_instance_manager().get_country_instance_by_identifier(
-		"ENG"
-	);
+	/* Only the suggested country, the player can choose another one before the game starts. */
+	CountryInstanceManager& country_instance_manager = instance_manager->get_country_instance_manager();
+	CountryInstance* starting_country = country_instance_manager.get_country_instance_by_identifier("ENG");
+	if (starting_country == nullptr || !starting_country->exists()) {
+		starting_country = nullptr;
+		for (CountryInstance& country : country_instance_manager.get_country_instances()) {
+			if (country.exists() && !country.is_rebel_country() &&
+			    (starting_country == nullptr || country.get_total_rank() < starting_country->get_total_rank())) {
+				starting_country = &country;
+			}
+		}
+	}
 
 	PlayerSingleton& player_singleton = *PlayerSingleton::get_singleton();
 	player_singleton.set_player_country(starting_country);
@@ -280,11 +294,15 @@ bool GameSingleton::is_bookmark_loaded() const {
 }
 
 godot::Error GameSingleton::start_game_session() {
-	return ERR(game_manager.start_game_session());
+	const bool ret = game_manager.start_game_session();
+	/* The player's country only stands out on the map until the game starts. */
+	return ERR(_update_colour_image() == OK && ret);
 }
 
 godot::Error GameSingleton::end_game_session() {
 	PlayerSingleton::get_singleton()->reset_player_singleton();
+	/* Makes sure province_owners_changed is emitted for the next game, even if it starts with the same owners. */
+	province_owner_data.clear();
 	return ERR(game_manager.end_game_session());
 }
 
@@ -331,6 +349,18 @@ Vector2 GameSingleton::get_bookmark_start_position() const {
 	ERR_FAIL_NULL_V(bookmark, {});
 
 	return normalise_map_position(bookmark->initial_camera_position);
+}
+
+String GameSingleton::get_province_owner_identifier(int32_t province_number) const {
+	InstanceManager const* instance_manager = get_instance_manager();
+	if (instance_manager == nullptr || province_number <= ProvinceDefinition::NULL_PROVINCE_NUMBER) {
+		return {};
+	}
+
+	ProvinceInstance const* const province =
+		instance_manager->get_map_instance().get_province_instance_from_number(province_number);
+	CountryInstance const* const owner = province != nullptr ? province->get_owner() : nullptr;
+	return owner != nullptr ? convert_to<String>(owner->get_identifier()) : String {};
 }
 
 Ref<Texture2DArray> GameSingleton::get_terrain_texture() const {
@@ -423,6 +453,20 @@ godot::Error GameSingleton::_update_colour_image() {
 		err = FAILED;
 	}
 
+	/* While the player is choosing a country, fade all others so that the chosen one stands out. */
+	CountryInstance const* const player_country = player_singleton.get_player_country();
+	if (instance_manager != nullptr && player_country != nullptr && !is_game_session_active()) {
+		static constexpr colour_argb_t::value_type FADED_ALPHA = 0x60;
+		Mapmode::base_stripe_t* const colours = reinterpret_cast<Mapmode::base_stripe_t*>(colour_data_array.ptrw());
+		for (ProvinceInstance const& province : instance_manager->get_map_instance().get_province_instances()) {
+			if (!province.province_definition.is_water() && province.get_owner() != player_country) {
+				Mapmode::base_stripe_t& colour = colours[province.province_definition.get_province_number()];
+				colour.base_colour = colour.base_colour.with_alpha(FADED_ALPHA);
+				colour.stripe_colour = colour.stripe_colour.with_alpha(FADED_ALPHA);
+			}
+		}
+	}
+
 	if (province_colour_image.is_null()) {
 		province_colour_image.instantiate();
 		ERR_FAIL_NULL_V_EDMSG(province_colour_image, FAILED, "Failed to create province colour image");
@@ -481,6 +525,9 @@ godot::Error GameSingleton::_update_owner_image() {
 		province_owner_texture->update(owner_image);
 	}
 	province_owner_data = owner_data;
+	if (instance_manager != nullptr) {
+		MenuSingleton::get_singleton()->_population_menu_update_provinces();
+	}
 	emit_signal(_signal_province_owners_changed());
 	return OK;
 }
