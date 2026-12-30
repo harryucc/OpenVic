@@ -6,6 +6,9 @@ const ChatModelServer = preload("res://src/UI/Session/ChatModelServer.gd")
 const CountryChatModelResponder = preload("res://src/UI/Session/CountryChatModelResponder.gd")
 const CountryChatResponder = preload("res://src/UI/Session/CountryChatResponder.gd")
 
+## The player wants to change the deal before signing it.
+signal deal_edited(deal: DiplomacyDeal)
+
 const MAX_MESSAGE_LENGTH: int = 300
 const MAX_LINES: int = 100
 
@@ -25,9 +28,17 @@ var _log: RichTextLabel
 var _line_edit: LineEdit
 var _send_button: Button
 
+# The deal which was read in the player's last message
+var _deal_box: VBoxContainer
+var _deal_label: Label
+var _more_button: Button
+var _sign_button: Button
+
 # What the responder needs to know about the current country, empty if there is nobody to talk to
 var _context: Dictionary
-# Country identifier - Array of { from_player: bool, text: String }
+# Country identifier - DiplomacyDeal, what they talk about right now
+var _deals: Dictionary
+# Country identifier - Array of { from_player: bool, text: String, is_note: bool }
 var _conversations: Dictionary
 # Country identifier - int, only what was said in this chat, relations are added on top
 var _mood_changes: Dictionary
@@ -60,6 +71,8 @@ func _init() -> void:
 	_log.add_theme_color_override(&"default_color", TEXT_COLOUR)
 	_log.add_theme_font_size_override(&"normal_font_size", 13)
 	column.add_child(_log)
+
+	column.add_child(_create_deal_box())
 
 	var row := HBoxContainer.new()
 	column.add_child(row)
@@ -109,6 +122,7 @@ func set_country(context: Dictionary) -> void:
 	if not context.is_empty() and responder is CountryChatModelResponder:
 		responder.prepare()
 	_update_title()
+	update_deal()
 	if is_other_country or context.is_empty():
 		_update_log()
 
@@ -124,7 +138,10 @@ func _send() -> void:
 
 	var request: Dictionary = _context.duplicate()
 	request["mood"] = _get_mood()
-	request["lines"] = _conversations.get(country, []).duplicate()
+	request["lines"] = _conversations.get(country, []).filter(
+		func(line: Dictionary) -> bool: return not line.get("is_note", false)
+	)
+	_read_deal(message, request)
 
 	_add_line(country, true, message)
 	_waiting[country] = true
@@ -154,6 +171,108 @@ func _add_line(country: String, from_player: bool, text: String) -> void:
 		_update_log()
 
 
+## Something that happened, which neither of them said.
+func add_note(country: String, text: String) -> void:
+	_add_line(country, false, text)
+	_conversations[country][-1]["is_note"] = true
+	if country == _context.get("country", ""):
+		_update_log()
+
+# Deals
+
+
+func _create_deal_box() -> VBoxContainer:
+	_deal_box = VBoxContainer.new()
+	_deal_box.hide()
+	_deal_label = Label.new()
+	_deal_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_deal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_deal_label.add_theme_color_override(&"font_color", PLAYER_COLOUR)
+	_deal_label.add_theme_font_size_override(&"font_size", 12)
+	_deal_box.add_child(_deal_label)
+
+	var row := HFlowContainer.new()
+	_deal_box.add_child(row)
+	_sign_button = _add_deal_button(row, _sign_deal)
+	_sign_button.text = tr(&"DEAL_SIGN")
+	_more_button = _add_deal_button(row, _add_missing_money)
+	_add_deal_button(row, func() -> void: deal_edited.emit(_get_deal())).text = tr(&"DEAL_EDIT")
+	_add_deal_button(row, func() -> void: _set_deal(null)).text = tr(&"DEAL_FORGET")
+	return _deal_box
+
+
+func _add_deal_button(parent: Control, action: Callable) -> Button:
+	var button := Button.new()
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override(&"font_size", 12)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _get_deal() -> DiplomacyDeal:
+	return _deals.get(_context.get("country", ""))
+
+
+func _set_deal(deal: DiplomacyDeal) -> void:
+	if deal:
+		_deals[_context["country"]] = deal
+	else:
+		_deals.erase(_context["country"])
+	update_deal()
+
+
+# Adds the terms and the answer of the game's rules to what the responder gets, it can't decide otherwise
+func _read_deal(message: String, request: Dictionary) -> void:
+	var country: String = _context["country"]
+	var player_country: String = _context["player_country"]
+	var deal: DiplomacyDeal = DiplomacyDeal.read(
+		message, DiplomacySingleton.get_tradable_states(player_country, country),
+		DiplomacySingleton.get_tradable_states(country, player_country)
+	)
+	if deal.is_unclear:
+		request["is_deal_unclear"] = true
+	elif not deal.is_empty():
+		request["deal_given"] = DiplomacyDeal.describe_items(deal.given)
+		request["deal_wanted"] = DiplomacyDeal.describe_items(deal.wanted)
+		var evaluation: Dictionary = deal.evaluate(country)
+		request["deal_answer"] = evaluation["answer"]
+		request["deal_missing_money"] = evaluation["missing_money"]
+		_set_deal(deal)
+
+
+## Asks the rules again, as the answer changes with everything else in the game.
+func update_deal() -> void:
+	var deal: DiplomacyDeal = _get_deal()
+	_deal_box.visible = deal != null
+	if not deal:
+		return
+	var evaluation: Dictionary = deal.evaluate(_context["country"])
+	_deal_label.text = deal.describe() + "\n" + DiplomacyDeal.describe_answer(evaluation)
+	_sign_button.disabled = evaluation["answer"] != DiplomacyDeal.Answer.ACCEPTED
+	_more_button.visible = evaluation["missing_money"] > 0
+	_more_button.text = tr(&"DEAL_ADD_MISSING").format({
+		"money": DiplomacyDeal.format_money(evaluation["missing_money"]),
+	})
+
+
+func _add_missing_money() -> void:
+	var deal: DiplomacyDeal = _get_deal()
+	deal.add_money(deal.evaluate(_context["country"])["missing_money"])
+	update_deal()
+
+
+func _sign_deal() -> void:
+	update_deal()
+	if _sign_button.disabled:
+		return
+	var deal: DiplomacyDeal = _get_deal()
+	deal.propose(_context["country"])
+	_set_deal(null)
+	add_note(_context["country"], tr(&"DEAL_SIGNED").format({ "terms": deal.describe() }))
+
+
 func _get_mood() -> int:
 	return clampi(
 		CountryChatResponder.get_starting_mood(
@@ -181,6 +300,9 @@ func _update_log() -> void:
 	_add_log_text(tr(&"CHAT_NOTE_AI" if responder is CountryChatModelResponder else &"CHAT_NOTE"), NOTE_COLOUR)
 	for line: Dictionary in _conversations.get(_context["country"], []):
 		_log.newline()
+		if line.get("is_note", false):
+			_add_log_text(line["text"], NOTE_COLOUR)
+			continue
 		if line["from_player"]:
 			_add_log_text(tr(&"CHAT_YOU") + ": ", PLAYER_COLOUR)
 		else:

@@ -2,8 +2,8 @@
 CHAT_TITLE;Talk to {country} ({mood})
 CHAT_TITLE_NOBODY;Talk to a country
 CHAT_NOBODY;Pick another country from the list to talk to it.
-CHAT_NOTE;Answers are simple for now. Insults and threats make relations worse, and apologies win back some of what they cost.
-CHAT_NOTE_AI;An AI on your computer writes these answers. It can't make deals yet. Insults and threats make relations worse, and apologies win back some of what they cost.
+CHAT_NOTE;Offer deals in your own words, such as: give me military access for £5000. Insults and threats make relations worse, and apologies win back some of what they cost.
+CHAT_NOTE_AI;An AI on your computer writes these answers, but the rules of the game decide what they agree to. Offer deals in your own words, such as: give me military access for £5000. Insults and threats make relations worse, and apologies win back some of what they cost.
 CHAT_WAITING;{country} is writing...
 CHAT_YOU;You
 CHAT_PLACEHOLDER;Say anything...
@@ -30,8 +30,8 @@ CHAT_THREAT_CURIOSITY;We have studied your army. We are not worried.
 CHAT_THREAT_COMPASSION;Think of the families on both sides before you say such things.
 CHAT_THREAT_THRIFT;War is expensive, {player}. Check your treasury before you threaten mine.
 CHAT_ALLIANCE_COLD;An alliance? With you? No.
-CHAT_ALLIANCE_CALM;An interesting thought, but nothing is signed in a conversation.
-CHAT_ALLIANCE_WARM;I would like that. Our diplomats must settle it properly, not you and I over a letter.
+CHAT_ALLIANCE_CALM;An interesting thought. Make me an offer.
+CHAT_ALLIANCE_WARM;I would like that. Put it in writing and we will see.
 CHAT_ALLIANCE_ALREADY;We are allies already, {player}. {country} keeps its word.
 CHAT_PEACE_COLD;You speak of peace. We will judge you by what you do.
 CHAT_PEACE_CALM;Peace suits {country}. Let us keep it.
@@ -81,3 +81,13 @@ CHAT_UNKNOWN_COMPASSION_1;I am not sure what you mean, but I am listening.
 CHAT_UNKNOWN_COMPASSION_2;Would that be good for ordinary people? That is all I ask.
 CHAT_UNKNOWN_THRIFT_1;Will it cost us anything?
 CHAT_UNKNOWN_THRIFT_2;Time is money, {player}. Get to the point.
+CHAT_DEAL_ACCEPTED;Agreed. Sign it, {player}, before I change my mind.
+CHAT_DEAL_MISSING_MONEY;Not for that. Add {money} and {country} will sign.
+CHAT_DEAL_TOO_LITTLE;That is worth far too little to {country}.
+CHAT_DEAL_NEVER;Never. Not at any price.
+CHAT_DEAL_RELATIONS_TOO_BAD;After all that has passed between us? {country} makes no such deals with {player}.
+CHAT_DEAL_SENDER_CANT_PAY;You promise money that you don't have, {player}.
+CHAT_DEAL_RECEIVER_CANT_PAY;Our treasury doesn't hold that much.
+CHAT_DEAL_TOO_MUCH_DEBT;A debt like that could never be paid back. No.
+CHAT_DEAL_IMPOSSIBLE;That can't be arranged as things stand.
+CHAT_DEAL_UNCLEAR;Be precise. Which land, and how much money?

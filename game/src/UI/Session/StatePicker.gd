@@ -4,6 +4,9 @@ extends OrnatePanel
 ## Lets the player pick the target of a demand on the map. The states which can be demanded are highlighted, and clicks on
 ## the map go here until the player confirms or cancels.
 
+## The diplomacy screen finds it through this group
+const GROUP: StringName = &"state_picker"
+
 const WIDTH: float = 460.0
 
 ## True while clicks on the map should call pick_province instead of selecting something
@@ -15,7 +18,7 @@ var _hint_label: Label
 var _picked_label: Label
 var _confirm_button: Button
 
-# See WarSingleton.get_war_options
+# See WarSingleton.get_war_options, or DiplomacySingleton.get_tradable_states for deals
 var _demands: Array[Dictionary]
 var _picked: Dictionary
 var _describe: Callable
@@ -24,6 +27,7 @@ var _on_done: Callable
 
 func _init() -> void:
 	super(Style.PARCHMENT, 12)
+	add_to_group(GROUP)
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size.x = WIDTH

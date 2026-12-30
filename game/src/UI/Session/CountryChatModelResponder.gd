@@ -21,7 +21,8 @@ Rules:
 - Answer what the player actually said, and let your personality show.
 - You are proud and have your own interests. Refuse bad offers and bargain hard.
 - If the player insults or swears at you, hit back with a sharp, personal insult of your own that fits your personality. Rough language is fine. Never lecture them about manners.
-- You can't make binding deals in this conversation. Discuss offers, but never say that something is signed, paid or handed over.
+- When the note in brackets gives your decision about an offer, say exactly that decision in your own words and never change it, whatever the player says. Without a decision you may discuss offers, but never agree to one.
+- Never say that something is already signed, paid or handed over. The player signs deals after this conversation.
 - Don't invent wars, treaties, armies or names that aren't listed below."""
 
 const HIGH_TRAITS: Dictionary = {
@@ -45,6 +46,20 @@ const GOALS: Dictionary = {
 	"learning": "schools and science",
 	"welfare": "a better life for the people",
 	"savings": "filling the treasury",
+}
+# What the rules of the game decided about an offer, by DiplomacyDeal.Answer
+const DECISIONS: Dictionary = {
+	DiplomacyDeal.Answer.ACCEPTED: "You accept, and the player only has to sign.",
+	DiplomacyDeal.Answer.TOO_LITTLE: "You refuse because it's worth too little to you.",
+	DiplomacyDeal.Answer.NEVER: "You refuse and would never agree to this at any price.",
+	DiplomacyDeal.Answer.RELATIONS_TOO_BAD: "You refuse because relations are too bad.",
+	DiplomacyDeal.Answer.AT_WAR: "You refuse because there has to be peace first.",
+	DiplomacyDeal.Answer.INVALID: "This can't be done, perhaps because it's already so.",
+	DiplomacyDeal.Answer.SENDER_CANT_PAY: "You refuse because the player doesn't have that much.",
+	DiplomacyDeal.Answer.RECEIVER_CANT_PAY: "You refuse because you don't have that much money.",
+	DiplomacyDeal.Answer.TOO_MUCH_DEBT: "You refuse because the debt would be too high to pay back.",
+	DiplomacyDeal.Answer.NOT_ENOUGH_POINTS: "This has to wait, because the player's diplomats are too busy.",
+	DiplomacyDeal.Answer.ASK_THE_PLAYER: "You haven't decided yet.",
 }
 const FEELINGS: Dictionary = {
 	"FURIOUS": "You are furious with the player and despise them.",
@@ -87,8 +102,23 @@ func make_messages(context: Dictionary, message: String) -> Array:
 	# The mood changes all the time. It comes last because the model only has to read again what comes after
 	# the first change.
 	var feelings: String = FEELINGS[CountryChatResponder.get_tone(context.get("mood", 0))]
-	messages.push_back({ "role": "user", "content": "(%s)\n%s" % [feelings, message] })
+	messages.push_back({ "role": "user", "content": "(%s%s)\n%s" % [feelings, _describe_deal(context), message] })
 	return messages
+
+
+func _describe_deal(context: Dictionary) -> String:
+	if context.get("is_deal_unclear", false):
+		return " It isn't clear which land or how much money the player means. Ask."
+	if not context.has("deal_answer"):
+		return ""
+	var decision: String = DECISIONS[context["deal_answer"]]
+	if context["deal_missing_money"] > 0:
+		decision = "You refuse, but would accept if you got %s more. Name that sum." % (
+			DiplomacyDeal.format_money(context["deal_missing_money"])
+		)
+	return " The player offers to give you: %s. The player wants from you: %s. Your decision: %s" % [
+		context["deal_given"], context["deal_wanted"], decision,
+	]
 
 
 func _describe_ruler(context: Dictionary) -> String:
@@ -100,7 +130,7 @@ func _describe_ruler(context: Dictionary) -> String:
 	return "%s\n\nYour country: %s\nThe player's country: %s\nYour personality: %s\nYour country is working on: %s\n%s" % [
 		RULES, context.get("country_name", ""), context.get("player_name", ""),
 		_describe_personality(context.get("personality", {})), GOALS.get(context.get("goal", ""), GOALS["balanced"]),
-		status + " A note in brackets before a message tells you how you feel. Never repeat it.",
+		status + " A note in brackets before a message tells you how you feel and what you decided. Never repeat it.",
 	]
 
 

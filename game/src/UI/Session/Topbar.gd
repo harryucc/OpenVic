@@ -383,7 +383,7 @@ func _update_info() -> void:
 	# TODO - add war enemy flags to _diplomacy_war_enemies_overlapping_elements_box
 
 	if _diplomacy_diplomatic_points_label:
-		_diplomacy_diplomatic_points_label.set_text("§Y%s" % GUINode.float_to_string_dp(7.4, 0))
+		_diplomacy_diplomatic_points_label.set_text("§Y%s" % GUINode.float_to_string_dp(topbar_info.get(&"diplomatic_points", 0.0), 0))
 
 	if _diplomacy_alert_colony_button:
 		_diplomacy_alert_colony_button.set_icon_index(3)

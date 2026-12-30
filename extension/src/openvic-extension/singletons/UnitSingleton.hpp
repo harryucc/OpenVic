@@ -15,7 +15,7 @@ namespace OpenVic {
 
 		static inline UnitSingleton* singleton = nullptr;
 
-		// nullptr if the group doesn't exist or isn't the player's
+		// nullptr if the group doesn't exist or the player can't command it
 		static UnitInstanceGroup* get_player_group(int64_t group_id);
 		static godot::Vector2 get_map_position(UnitInstanceGroup const& group, ProvinceInstance const& province);
 

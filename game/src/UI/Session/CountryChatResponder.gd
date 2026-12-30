@@ -98,12 +98,16 @@ static func get_tone(mood: int) -> String:
 ## [param context] describes the country and the conversation so far:
 ## country, country_name, player_name, mood, goal, personality, is_ally, is_enemy and lines, an Array with a
 ## Dictionary (from_player, text) for each earlier message.
+## If the message offers a deal it also has deal_given and deal_wanted, the terms as text, and deal_answer
+## (DiplomacyDeal.Answer) and deal_missing_money, which the rules of the game decided. is_deal_unclear is true if the
+## player didn't say how much money or which land they mean.
 func respond(context: Dictionary, message: String) -> void:
 	var topic: String = find_topic(message)
 	var mood_change: int = MOOD_CHANGES.get(topic, 0)
 	var key: String = _choose_reply_key(context, topic)
 	var text: String = tr(key).format({
 		"country": context.get("country_name", ""), "player": context.get("player_name", ""),
+		"money": DiplomacyDeal.format_money(context.get("deal_missing_money", 0)),
 	})
 	replied.emit(context.get("country", ""), text, mood_change, RELATION_CHANGES.get(topic, 0))
 
@@ -130,6 +134,12 @@ func _choose_reply_key(context: Dictionary, topic: String) -> String:
 	match topic:
 		"INSULT", "THREAT":
 			return "CHAT_%s_%s" % [topic, trait_name.to_upper()]
+	if context.has("deal_answer"):
+		return _get_deal_key(context)
+	if context.get("is_deal_unclear", false):
+		return "CHAT_DEAL_UNCLEAR"
+
+	match topic:
 		"UNKNOWN":
 			return "CHAT_UNKNOWN_%s_%d" % [trait_name.to_upper(), randi_range(1, 2)]
 		"PLANS":
@@ -141,6 +151,27 @@ func _choose_reply_key(context: Dictionary, topic: String) -> String:
 			if context.get("is_enemy", false):
 				return "CHAT_PEACE_AT_WAR"
 	return "CHAT_%s_%s" % [topic, tone]
+
+
+func _get_deal_key(context: Dictionary) -> String:
+	match context["deal_answer"]:
+		DiplomacyDeal.Answer.ACCEPTED:
+			return "CHAT_DEAL_ACCEPTED"
+		DiplomacyDeal.Answer.TOO_LITTLE:
+			return "CHAT_DEAL_MISSING_MONEY" if context["deal_missing_money"] > 0 else "CHAT_DEAL_TOO_LITTLE"
+		DiplomacyDeal.Answer.NEVER:
+			return "CHAT_DEAL_NEVER"
+		DiplomacyDeal.Answer.RELATIONS_TOO_BAD:
+			return "CHAT_DEAL_RELATIONS_TOO_BAD"
+		DiplomacyDeal.Answer.AT_WAR:
+			return "CHAT_PEACE_AT_WAR"
+		DiplomacyDeal.Answer.SENDER_CANT_PAY:
+			return "CHAT_DEAL_SENDER_CANT_PAY"
+		DiplomacyDeal.Answer.RECEIVER_CANT_PAY:
+			return "CHAT_DEAL_RECEIVER_CANT_PAY"
+		DiplomacyDeal.Answer.TOO_MUCH_DEBT:
+			return "CHAT_DEAL_TOO_MUCH_DEBT"
+	return "CHAT_DEAL_IMPOSSIBLE"
 
 
 func _get_strongest_trait(personality: Dictionary) -> String:

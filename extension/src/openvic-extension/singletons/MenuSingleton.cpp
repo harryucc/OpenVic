@@ -1384,6 +1384,10 @@ Dictionary MenuSingleton::get_topbar_info() const {
 	// Trade
 
 	// Diplomacy
+	static const StringName diplomatic_points_key = "diplomatic_points";
+
+	// Rounded down, so that it never shows a point which can't be used yet
+	ret[diplomatic_points_key] = static_cast<real_t>(country.get_diplomatic_points().floor());
 
 	// Military
 	static const StringName regiment_count_key = "regiment_count";
