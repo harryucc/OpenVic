@@ -7,7 +7,6 @@
 
 #include "openvic-extension/classes/GUINode.hpp"
 #include "openvic-extension/core/Convert.hpp"
-#include "openvic-extension/singletons/AssetManager.hpp"
 #include "openvic-extension/singletons/GameSingleton.hpp"
 #include "openvic-extension/singletons/PlayerSingleton.hpp"
 #include "openvic-extension/utility/Utilities.hpp"
@@ -19,20 +18,6 @@ using namespace godot;
 
 /* MILITARY MENU */
 
-static Ref<Texture2D> _get_leader_picture(LeaderInstance const& leader) {
-	AssetManager& asset_manager = *AssetManager::get_singleton();
-
-	if (!leader.get_picture().empty()) {
-		const Ref<ImageTexture> texture = asset_manager.get_leader_texture_std(leader.get_picture());
-
-		if (texture.is_valid()) {
-			return texture;
-		}
-	}
-
-	return asset_manager.get_missing_leader_texture();
-}
-
 Dictionary MenuSingleton::make_leader_dict(LeaderInstance const& leader) {
 	const decltype(cached_leader_dicts)::const_iterator it = cached_leader_dicts.find(&leader);
 
@@ -43,12 +28,12 @@ Dictionary MenuSingleton::make_leader_dict(LeaderInstance const& leader) {
 	static const StringName military_info_leader_id_key = "leader_id";
 	static const StringName military_info_leader_branch_key = "leader_branch";
 	static const StringName military_info_leader_name_key = "leader_name";
-	static const StringName military_info_leader_picture_key = "leader_picture";
 	static const StringName military_info_leader_prestige_key = "leader_prestige";
 	static const StringName military_info_leader_prestige_tooltip_key = "leader_prestige_tooltip";
 	static const StringName military_info_leader_background_key = "leader_background";
 	static const StringName military_info_leader_personality_key = "leader_personality";
 	static const StringName military_info_leader_can_be_used_key = "leader_can_be_used";
+	static const StringName military_info_leader_group_id_key = "leader_group_id"; // 0 if the leader has no group
 	static const StringName military_info_leader_assignment_key = "leader_assignment";
 	static const StringName military_info_leader_location_key = "leader_location";
 	static const StringName military_info_leader_tooltip_key = "leader_tooltip";
@@ -56,9 +41,6 @@ Dictionary MenuSingleton::make_leader_dict(LeaderInstance const& leader) {
 	Dictionary leader_dict;
 	String tooltip;
 	ModifierValue modifier_value;
-
-	// Picture
-	leader_dict[military_info_leader_picture_key] = _get_leader_picture(leader);
 
 	{
 		// Generic data
@@ -68,6 +50,7 @@ Dictionary MenuSingleton::make_leader_dict(LeaderInstance const& leader) {
 		leader_dict[military_info_leader_can_be_used_key] = leader.get_can_be_used();
 
 		UnitInstanceGroup const* group = leader.get_unit_instance_group();
+		leader_dict[military_info_leader_group_id_key] = group != nullptr ? static_cast<int64_t>(group->unique_id) : 0;
 		if (group != nullptr) {
 			leader_dict[military_info_leader_assignment_key] = convert_to<String>(group->get_name());
 
@@ -218,8 +201,11 @@ static inline int32_t _scale_land_unit_strength(fixed_point_t strength) {
 
 template<unit_branch_t Branch>
 Dictionary MenuSingleton::make_unit_group_dict(UnitInstanceGroupBranched<Branch> const& unit_group) {
-	static const StringName military_info_unit_group_leader_picture_key = "unit_group_leader_picture";
+	static const StringName military_info_unit_group_id_key = "unit_group_id";
+	static const StringName military_info_unit_group_leader_id_key = "unit_group_leader_id"; // only if there is one
+	static const StringName military_info_unit_group_leader_name_key = "unit_group_leader_name";
 	static const StringName military_info_unit_group_leader_tooltip_key = "unit_group_leader_tooltip";
+	static const StringName military_info_unit_group_types_key = "unit_group_types"; // [{ name, count }]
 	static const StringName military_info_unit_group_name_key = "unit_group_name";
 	static const StringName military_info_unit_group_location_key = "unit_group_location";
 	static const StringName military_info_unit_group_unit_count_key = "unit_group_unit_count";
@@ -236,19 +222,33 @@ Dictionary MenuSingleton::make_unit_group_dict(UnitInstanceGroupBranched<Branch>
 	Dictionary unit_group_dict;
 
 	if (unit_group.get_leader() != nullptr) {
-		static const StringName military_info_leader_picture_key = "leader_picture";
 		static const StringName military_info_leader_tooltip_key = "leader_tooltip";
 
 		const Dictionary leader_dict = make_leader_dict(*unit_group.get_leader());
 
-		unit_group_dict[military_info_unit_group_leader_picture_key] = leader_dict.get(
-			military_info_leader_picture_key, Ref<Texture2D> {}
-		);
+		unit_group_dict[military_info_unit_group_leader_id_key] = static_cast<int64_t>(unit_group.get_leader()->unique_id);
+		unit_group_dict[military_info_unit_group_leader_name_key] = convert_to<String>(unit_group.get_leader()->get_name());
 		unit_group_dict[military_info_unit_group_leader_tooltip_key] = leader_dict.get(
 			military_info_leader_tooltip_key, String {}
 		);
 	}
 
+	{
+		ordered_map<UnitType const*, int64_t> type_counts;
+		for (UnitInstance const& unit : unit_group.get_units()) {
+			++type_counts[&unit.unit_type];
+		}
+		TypedArray<Dictionary> types;
+		for (auto const& [type, count] : type_counts) {
+			Dictionary type_dict;
+			type_dict["name"] = tr(convert_to<String>(type->get_identifier()));
+			type_dict["count"] = count;
+			types.push_back(type_dict);
+		}
+		unit_group_dict[military_info_unit_group_types_key] = types;
+	}
+
+	unit_group_dict[military_info_unit_group_id_key] = static_cast<int64_t>(unit_group.unique_id);
 	unit_group_dict[military_info_unit_group_name_key] = convert_to<String>(unit_group.get_name());
 	unit_group_dict[military_info_unit_group_location_key] = convert_to<String>(unit_group.get_location().get_identifier());
 	unit_group_dict[military_info_unit_group_unit_count_key] = static_cast<uint64_t>(unit_group.get_unit_count());
@@ -593,20 +593,20 @@ Dictionary MenuSingleton::get_military_menu_info() {
 	static const StringName military_info_admiral_count_key = "admiral_count";
 	static const StringName military_info_create_leader_count_key = "create_leader_count";
 	static const StringName military_info_create_leader_cost_key = "create_leader_cost";
+	static const StringName military_info_leadership_points_key = "leadership_points";
+	static const StringName military_info_monthly_leadership_points_key = "monthly_leadership_points";
 	static const StringName military_info_auto_create_leaders_key = "auto_create_leaders";
 	static const StringName military_info_auto_assign_leaders_key = "auto_assign_leaders";
 	static const StringName military_info_leaders_list_key = "leaders_list";
 
 	ret[military_info_general_count_key] = static_cast<uint64_t>(country->get_general_count());
 	ret[military_info_admiral_count_key] = static_cast<uint64_t>(country->get_admiral_count());
-	const uint64_t create_leader_count = country->get_create_leader_count();
-	if (create_leader_count > 0) {
-		ret[military_info_create_leader_count_key] = static_cast<uint64_t>(country->get_create_leader_count());
-	} else {
-		ret[military_info_create_leader_cost_key] = static_cast<real_t>(
-			definition_manager.get_define_manager().get_military_defines().get_leader_recruit_cost()
-		);
-	}
+	ret[military_info_create_leader_count_key] = static_cast<int64_t>(country->get_create_leader_count());
+	ret[military_info_create_leader_cost_key] = static_cast<real_t>(
+		definition_manager.get_define_manager().get_military_defines().get_leader_recruit_cost()
+	);
+	ret[military_info_leadership_points_key] = static_cast<real_t>(country->get_leadership_point_stockpile());
+	ret[military_info_monthly_leadership_points_key] = static_cast<real_t>(country->get_monthly_leadership_points());
 	ret[military_info_auto_create_leaders_key] = country->get_auto_create_leaders();
 	ret[military_info_auto_assign_leaders_key] = country->get_auto_assign_leaders();
 
