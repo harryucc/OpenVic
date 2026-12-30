@@ -117,6 +117,9 @@ namespace OpenVic {
 
 		int32_t get_province_number_from_uv_coords(godot::Vector2 const& coords) const;
 
+		/* Empty if the province is water or has no owner. */
+		godot::String get_province_owner_identifier(int32_t province_number) const;
+
 		int32_t get_map_width() const;
 		int32_t get_map_height() const;
 		godot::Vector2i get_map_dims() const;
@@ -124,9 +127,6 @@ namespace OpenVic {
 		godot::Vector2 normalise_map_position(fvec2_t const& position) const;
 		godot::Vector2 get_billboard_pos(ProvinceDefinition const& province) const;
 		godot::Vector2 get_bookmark_start_position() const;
-
-		/* Empty if the province is water or has no owner. */
-		godot::String get_province_owner_identifier(int32_t province_number) const;
 
 		/* The cosmetic terrain textures stored in a Texture2DArray. */
 		godot::Ref<godot::Texture2DArray> get_terrain_texture() const;

@@ -77,6 +77,7 @@ void GameSingleton::_bind_methods() {
 	OV_BIND_METHOD(GameSingleton::end_game_session);
 	OV_BIND_METHOD(GameSingleton::is_game_session_active);
 
+	OV_BIND_METHOD(GameSingleton::get_province_owner_identifier, { "province_number" });
 	OV_BIND_METHOD(GameSingleton::get_province_number_from_uv_coords, { "coords" });
 
 	OV_BIND_METHOD(GameSingleton::get_map_width);
@@ -84,7 +85,6 @@ void GameSingleton::_bind_methods() {
 	OV_BIND_METHOD(GameSingleton::get_map_dims);
 	OV_BIND_METHOD(GameSingleton::get_map_aspect_ratio);
 	OV_BIND_METHOD(GameSingleton::get_bookmark_start_position);
-	OV_BIND_METHOD(GameSingleton::get_province_owner_identifier, { "province_number" });
 	OV_BIND_METHOD(GameSingleton::get_terrain_texture);
 	OV_BIND_METHOD(GameSingleton::get_flag_dims);
 	OV_BIND_METHOD(GameSingleton::get_flag_sheet_texture);
@@ -310,6 +310,18 @@ bool GameSingleton::is_game_session_active() const {
 	return game_manager.is_game_session_active();
 }
 
+String GameSingleton::get_province_owner_identifier(int32_t province_number) const {
+	InstanceManager const* instance_manager = get_instance_manager();
+	if (instance_manager == nullptr || province_number <= ProvinceDefinition::NULL_PROVINCE_NUMBER) {
+		return {};
+	}
+
+	ProvinceInstance const* const province =
+		instance_manager->get_map_instance().get_province_instance_from_number(province_number);
+	CountryInstance const* const owner = province != nullptr ? province->get_owner() : nullptr;
+	return owner != nullptr ? convert_to<String>(owner->get_identifier()) : String {};
+}
+
 int32_t GameSingleton::get_province_number_from_uv_coords(Vector2 const& coords) const {
 	const Vector2 pos = coords.posmod(1.0f) * get_map_dims();
 	return get_definition_manager().get_map_definition().get_province_number_at(convert_to<ivec2_t>(pos));
@@ -349,18 +361,6 @@ Vector2 GameSingleton::get_bookmark_start_position() const {
 	ERR_FAIL_NULL_V(bookmark, {});
 
 	return normalise_map_position(bookmark->initial_camera_position);
-}
-
-String GameSingleton::get_province_owner_identifier(int32_t province_number) const {
-	InstanceManager const* instance_manager = get_instance_manager();
-	if (instance_manager == nullptr || province_number <= ProvinceDefinition::NULL_PROVINCE_NUMBER) {
-		return {};
-	}
-
-	ProvinceInstance const* const province =
-		instance_manager->get_map_instance().get_province_instance_from_number(province_number);
-	CountryInstance const* const owner = province != nullptr ? province->get_owner() : nullptr;
-	return owner != nullptr ? convert_to<String>(owner->get_identifier()) : String {};
 }
 
 Ref<Texture2DArray> GameSingleton::get_terrain_texture() const {
