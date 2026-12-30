@@ -6,7 +6,8 @@ const _SVG: String = (
 	"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\""
 	+ " stroke=\"#2c1c10\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\">%s</svg>"
 )
-const _TEXTURE_SCALE: float = 4.0
+# The width and height of the drawings
+const _GRID: float = 24.0
 
 # A sack which is filled with something, and a bale
 const _SACK: String = (
@@ -188,20 +189,20 @@ const _DRAWINGS: Dictionary = {
 	&"building": "<path fill=\"#c9a873\" d=\"M4 21V10l8-6 8 6v11z\"/><path fill=\"#3a2c22\" d=\"M10 21v-6h4v6z\"/>",
 }
 
+# [name, side] - Texture2D
 static var _textures: Dictionary
 
 
-## Unknown names give the icon with the fallback's name.
-static func get_icon(icon_name: StringName, fallback: StringName = &"crate") -> Texture2D:
+## [param side] is in screen pixels. Unknown names give the icon with the fallback's name.
+static func get_icon(icon_name: StringName, side: int, fallback: StringName = &"crate") -> Texture2D:
 	if not _DRAWINGS.has(icon_name):
 		icon_name = fallback
-	if not _textures.has(icon_name):
+	var key: Array = [icon_name, side]
+	if not _textures.has(key):
 		var image := Image.new()
-		var error: Error = image.load_svg_from_string(_SVG % _DRAWINGS[icon_name], _TEXTURE_SCALE)
+		var error: Error = image.load_svg_from_string(_SVG % _DRAWINGS[icon_name], side / _GRID)
 		if error != OK:
 			push_warning("Failed to draw the province icon ", icon_name)
 			return null
-		# They are shown much smaller than they are drawn
-		image.generate_mipmaps()
-		_textures[icon_name] = ImageTexture.create_from_image(image)
-	return _textures[icon_name]
+		_textures[key] = ImageTexture.create_from_image(image)
+	return _textures[key]

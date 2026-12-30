@@ -75,8 +75,11 @@ func _init(style: Style = Style.PARCHMENT, margin: float = 10.0) -> void:
 	var margins := StyleBoxEmpty.new()
 	margins.set_content_margin_all(margin)
 	add_theme_stylebox_override(&"panel", margins)
-	if style == Style.WINDOW:
-		texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	# Only for the cloth, otherwise ornaments get a faint line from their opposite edge
+	texture_repeat = (
+		CanvasItem.TEXTURE_REPEAT_ENABLED if style == Style.WINDOW else CanvasItem.TEXTURE_REPEAT_DISABLED
+	)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(queue_redraw)
 
 
@@ -175,8 +178,18 @@ static func _get_texture(texture_name: StringName, texture_size: Vector2, paths:
 		)
 		if error != OK:
 			push_warning("Failed to draw the ornament ", texture_name)
+		else:
+			# They are shown smaller than they are drawn, which gives them jagged edges without this
+			image.generate_mipmaps()
 		_textures[texture_name] = ImageTexture.create_from_image(image) if error == OK else null
 	return _textures[texture_name]
+
+
+## The interface is stretched to the window, which makes everything too tall on a 16:10 screen. A control with this
+## scale is as wide as it should be for its height again, so circles are round and small text and icons stay sharp.
+static func get_even_scale(control: Control) -> Vector2:
+	var stretch: Vector2 = control.get_viewport().get_final_transform().get_scale()
+	return Vector2(stretch.y / stretch.x, 1.0) if stretch.x > 0.0 else Vector2.ONE
 
 
 static func get_font(weight: int) -> Font:
