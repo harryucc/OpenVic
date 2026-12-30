@@ -4,6 +4,7 @@
 #include <string>
 
 #include <godot_cpp/core/error_macros.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 
 #include <openvic-simulation/country/CountryInstance.hpp>
 #include <openvic-simulation/diplomacy/War.hpp>
@@ -80,7 +81,8 @@ static StringName get_obstacle_key(war_obstacle_t obstacle) {
 	}
 }
 
-// The demands which the player could make of a country, as { demand, province, state, infamy, cost }
+// The demands which the player could make of a country, as { demand, province, state, infamy, cost }. Those for land also
+// have the numbers of all provinces they are about, and a position on the map
 static TypedArray<Dictionary> get_demands(
 	Object const& translation_object, WarManager const& war_manager, CountryInstance const& player_country,
 	CountryInstance const& target
@@ -89,7 +91,7 @@ static TypedArray<Dictionary> get_demands(
 
 	TypedArray<Dictionary> demands;
 	const auto add_demand = [&](war_demand_t demand, State const* state) -> void {
-		if (war_manager.get_demand_obstacle(player_country, target, demand, state) != war_obstacle_t::NONE) {
+		if (war_manager.get_goal_obstacle(player_country, target, demand, state) != war_obstacle_t::NONE) {
 			return;
 		}
 		Dictionary dict;
@@ -100,6 +102,24 @@ static TypedArray<Dictionary> get_demands(
 		dict["state"] = state != nullptr ? Utilities::get_state_name(translation_object, *state) : String {};
 		dict["infamy"] = static_cast<real_t>(war_manager.get_infamy_cost(player_country, target, demand, state));
 		dict["cost"] = static_cast<real_t>(war_manager.get_peace_cost(demand));
+
+		PackedInt32Array provinces;
+		if (demand == TAKE_STATE) {
+			for (ProvinceInstance const& province : state->get_provinces()) {
+				provinces.push_back(province.province_definition.get_province_number());
+			}
+		} else if (demand == ANNEX) {
+			for (ProvinceInstance const* province : target.get_owned_provinces()) {
+				provinces.push_back(province->province_definition.get_province_number());
+			}
+		}
+		dict["provinces"] = provinces;
+		ProvinceInstance const* centre = state != nullptr ? state->get_capital() : target.get_capital();
+		if (centre != nullptr) {
+			dict["position"] = GameSingleton::get_singleton()->normalise_map_position(
+				centre->province_definition.get_unit_position()
+			);
+		}
 		demands.push_back(dict);
 	};
 	add_demand(ANNEX, nullptr);

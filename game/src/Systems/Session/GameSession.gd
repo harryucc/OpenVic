@@ -3,6 +3,7 @@ extends Node
 @export var _map_view: MapView
 @export var _model_manager: ModelManager
 @export var _game_session_menu: Control
+@export var _state_picker: StatePicker
 
 
 func _ready() -> void:
@@ -53,6 +54,9 @@ func _on_map_view_province_unhovered() -> void:
 
 
 func _on_map_view_province_clicked(province_number: int) -> void:
+	if StatePicker.is_picking:
+		_state_picker.pick_province(province_number)
+		return
 	PlayerSingleton.set_selected_province_by_number(province_number)
 
 

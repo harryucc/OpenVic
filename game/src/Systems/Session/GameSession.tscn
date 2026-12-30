@@ -29,6 +29,7 @@
 [ext_resource type="Script" uid="uid://c5kp45ewm3gfn" path="res://src/UI/Session/WarList.gd" id="24_warls"]
 [ext_resource type="Script" uid="uid://cl648av464nkd" path="res://src/UI/Session/RecruitmentWindow.gd" id="25_recru"]
 [ext_resource type="Script" uid="uid://b3k7wq5nxy2tc" path="res://src/UI/Session/BattleWindow.gd" id="26_battl"]
+[ext_resource type="Script" uid="uid://c8n2xk6wd4vqe" path="res://src/UI/Session/StatePicker.gd" id="27_stpic"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ghmi8"]
 render_priority = 0
@@ -45,12 +46,13 @@ transform_format = 1
 use_custom_data = true
 mesh = SubResource("QuadMesh_fm6ks")
 
-[node name="GameSession" type="Node" unique_id=1706690762 node_paths=PackedStringArray("_map_view", "_model_manager", "_game_session_menu")]
+[node name="GameSession" type="Node" unique_id=1706690762 node_paths=PackedStringArray("_map_view", "_model_manager", "_game_session_menu", "_state_picker")]
 editor_description = "SS-102, UI-546"
 script = ExtResource("1_eklvp")
 _map_view = NodePath("MapView")
 _model_manager = NodePath("ModelManager")
 _game_session_menu = NodePath("UICanvasLayer/UI/GameSessionMenu")
+_state_picker = NodePath("UICanvasLayer/UI/StatePicker")
 
 [node name="MapView" parent="." unique_id=2143169101 instance=ExtResource("4_xkg5j")]
 
@@ -167,7 +169,7 @@ layout_mode = 1
 anchors_preset = 15
 script = ExtResource("12_6h6nc")
 
-[node name="WarWindow" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=1482059371]
+[node name="WarWindow" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=1482059371 node_paths=PackedStringArray("_state_picker")]
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -182,6 +184,21 @@ offset_bottom = 240.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("23_warwn")
+_state_picker = NodePath("../StatePicker")
+
+[node name="StatePicker" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=1375920846 node_paths=PackedStringArray("_map_view")]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -230.0
+offset_top = 190.0
+offset_right = 230.0
+offset_bottom = 300.0
+grow_horizontal = 2
+script = ExtResource("27_stpic")
+_map_view = NodePath("../../../MapView")
 
 [node name="BattleWindow" type="PanelContainer" parent="UICanvasLayer/UI" unique_id=1630482917]
 visible = false
