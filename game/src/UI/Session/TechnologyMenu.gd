@@ -31,11 +31,6 @@ const STATE_TEXTS: Array[StringName] = [
 	&"TECHSCREEN_STATE_TOO_EARLY", &"TECHSCREEN_STATE_NEEDS_PREVIOUS", &"TECHSCREEN_STATE_UNCIVILISED",
 ]
 
-# Colour codes used in the text the simulation makes, anything else goes back to the normal colour
-const TEXT_COLOUR_CODES: Dictionary = {
-	"Y": "#7d4c08", "G": "#1f6529", "R": "#9c1c14", "B": "#1f4a86",
-}
-
 const MARGIN: float = 8.0
 const MAX_WIDTH: float = 1400.0
 const MAX_HEIGHT: float = 900.0
@@ -558,34 +553,34 @@ func _make_cost_line(details: Dictionary) -> String:
 		cost_line += " " + tr(&"TECHSCREEN_BASE_COST").format({ "cost": "%.0f" % details[&"base_cost"] })
 	if details.has(&"days"):
 		cost_line += "\n" + tr(&"TECHSCREEN_DAYS").format({ "days": details[&"days"] })
-	return _escape(cost_line)
+	return OrnatePanel.escape(cost_line)
 
 
 # What a technology or an invention gives
 func _make_effect_lines(source: Dictionary) -> PackedStringArray:
 	var lines: PackedStringArray
 	if not source[&"effects"].is_empty():
-		lines.push_back(_convert_colour_codes(source[&"effects"]))
+		lines.push_back(OrnatePanel.convert_colour_codes(source[&"effects"]))
 	for unlock_key: StringName in [&"units", &"buildings"]:
 		if not source[unlock_key].is_empty():
-			lines.push_back(_escape(tr(&"TECHSCREEN_UNLOCKS").format({ "names": ", ".join(source[unlock_key]) })))
+			lines.push_back(OrnatePanel.escape(tr(&"TECHSCREEN_UNLOCKS").format({ "names": ", ".join(source[unlock_key]) })))
 	if source.get(&"unlocks_gas_attack", false):
-		lines.push_back(_escape(tr(&"TECHSCREEN_GAS_ATTACK")))
+		lines.push_back(OrnatePanel.escape(tr(&"TECHSCREEN_GAS_ATTACK")))
 	if source.get(&"unlocks_gas_defence", false):
-		lines.push_back(_escape(tr(&"TECHSCREEN_GAS_DEFENCE")))
+		lines.push_back(OrnatePanel.escape(tr(&"TECHSCREEN_GAS_DEFENCE")))
 	return lines
 
 
 func _make_invention_text(invention: Dictionary) -> String:
 	var status: String
 	if invention[&"is_discovered"]:
-		status = "[color=#1f6529]%s[/color]" % _escape(tr(&"TECHSCREEN_DISCOVERED"))
+		status = "[color=#1f6529]%s[/color]" % OrnatePanel.escape(tr(&"TECHSCREEN_DISCOVERED"))
 	else:
 		status = "[color=%s]%s[/color]" % [
 			"#7d4c08" if invention[&"is_possible"] else "#6b5638",
-			_escape(tr(&"TECHSCREEN_CHANCE").format({ "chance": String.num(invention[&"chance"], 1) })),
+			OrnatePanel.escape(tr(&"TECHSCREEN_CHANCE").format({ "chance": String.num(invention[&"chance"], 1) })),
 		]
-	return "%s  %s%s" % [_escape(invention[&"name"]), status, _make_indented(_make_effect_lines(invention))]
+	return "%s  %s%s" % [OrnatePanel.escape(invention[&"name"]), status, _make_indented(_make_effect_lines(invention))]
 
 
 static func _make_indented(lines: PackedStringArray) -> String:
@@ -593,7 +588,7 @@ static func _make_indented(lines: PackedStringArray) -> String:
 
 
 static func _make_heading(text: String) -> String:
-	return "[color=#7d4c08]%s[/color]" % _escape(text)
+	return "[color=#7d4c08]%s[/color]" % OrnatePanel.escape(text)
 
 
 func _update_inventions() -> void:
@@ -615,11 +610,11 @@ func _update_inventions() -> void:
 		)
 		var effects: String = invention[&"effects"]
 		lines.push_back("%s  [color=#7d4c08]%s[/color]%s" % [
-			_escape(invention[&"name"]), _escape(detail),
-			"[indent]%s[/indent]" % _convert_colour_codes(effects) if not effects.is_empty() else "",
+			OrnatePanel.escape(invention[&"name"]), OrnatePanel.escape(detail),
+			"[indent]%s[/indent]" % OrnatePanel.convert_colour_codes(effects) if not effects.is_empty() else "",
 		])
 	if lines.is_empty():
-		lines.push_back(_escape(
+		lines.push_back(OrnatePanel.escape(
 			tr(&"TECHSCREEN_NO_POSSIBLE_INVENTIONS" if is_possible_tab else &"TECHSCREEN_NO_DISCOVERIES")
 		))
 	_set_text(_invention_text, "\n".join(lines))
@@ -656,24 +651,6 @@ func _get_state_values(technology: String) -> Dictionary:
 
 func _get_technology_name(technology: String) -> String:
 	return _technologies[technology][&"name"] if _technologies.has(technology) else technology
-
-
-static func _escape(text: String) -> String:
-	return text.replace("[", "[lb]")
-
-
-# Turns the colour codes in the simulation's texts, such as "§G+5%§!", into the ones RichTextLabel uses
-static func _convert_colour_codes(text: String) -> String:
-	var parts: PackedStringArray = text.split(GUILabel.get_colour_marker())
-	var result: String = _escape(parts[0])
-	for index: int in range(1, parts.size()):
-		var part: String = parts[index]
-		var colour: String = TEXT_COLOUR_CODES.get(part.left(1), "")
-		if colour.is_empty():
-			result += _escape(part.substr(1))
-		else:
-			result += "[color=%s]%s[/color]" % [colour, _escape(part.substr(1))]
-	return result
 
 
 static func _remove_colour_codes(text: String) -> String:

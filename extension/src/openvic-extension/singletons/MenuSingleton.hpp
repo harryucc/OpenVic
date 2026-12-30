@@ -225,6 +225,8 @@ namespace OpenVic {
 		/* PROVINCE OVERVIEW PANEL */
 		/* Get info to display in Province Overview Panel, packaged in a Dictionary using StringName constants as keys. */
 		godot::Dictionary get_province_info_from_number(int32_t province_number) const;
+		/* What the province window shows besides the info above: its owner, supply limit, administration and so on. */
+		godot::Dictionary get_province_window_info(int32_t province_number) const;
 		int32_t get_province_building_count() const;
 		godot::String get_province_building_identifier(int32_t building_index) const;
 		int32_t get_slave_pop_icon_index() const;
@@ -331,6 +333,7 @@ namespace OpenVic {
 
 		/* DIPLOMACY MENU */
 		/* Every existing country, with its relation to the player's country. */
+		godot::Dictionary _make_diplomacy_country_dict(CountryInstance& country) const;
 		godot::TypedArray<godot::Dictionary> get_diplomacy_menu_country_list() const;
 		/* Everything about one country which isn't already in the list. */
 		godot::Dictionary get_diplomacy_menu_country_info(godot::String const& country_identifier) const;

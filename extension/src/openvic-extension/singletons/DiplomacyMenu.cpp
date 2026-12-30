@@ -70,7 +70,8 @@ static bool are_allied(InstanceManager const& instance_manager, CountryInstance 
 	return first.has_alliance_with(second) || has_starting_alliance(instance_manager, first, second);
 }
 
-TypedArray<Dictionary> MenuSingleton::get_diplomacy_menu_country_list() const {
+// The country isn't const, as the derived scores are calculated when they are first read
+Dictionary MenuSingleton::_make_diplomacy_country_dict(CountryInstance& country) const {
 	static const StringName identifier_key = "identifier";
 	static const StringName name_key = "name";
 	static const StringName continent_key = "continent";
@@ -94,61 +95,63 @@ TypedArray<Dictionary> MenuSingleton::get_diplomacy_menu_country_list() const {
 	static const StringName is_ally_key = "is_ally";
 	static const StringName enemies_key = "enemies";
 
-	// Not const, as the derived scores are calculated when they are first read
-	InstanceManager* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
+	InstanceManager const* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
 	ERR_FAIL_NULL_V(instance_manager, {});
 
 	CountryInstance const* player_country = PlayerSingleton::get_singleton()->get_player_country();
 
-	TypedArray<Dictionary> ret;
+	Dictionary dict;
+	dict[identifier_key] = get_country_identifier(country);
+	dict[name_key] = Utilities::get_country_name(*this, country);
+	dict[flag_rect_key] = get_country_flag_rect(country);
 
-	for (CountryInstance& country : instance_manager->get_country_instance_manager().get_country_instances()) {
-		if (!country.exists() || country.is_rebel_country()) {
-			continue;
-		}
+	ProvinceInstance const* capital = country.get_capital();
+	Continent const* continent = capital != nullptr ? capital->province_definition.get_continent() : nullptr;
+	dict[continent_key] = continent != nullptr ? convert_to<String>(continent->get_identifier()) : String {};
 
-		Dictionary dict;
-		dict[identifier_key] = get_country_identifier(country);
-		dict[name_key] = Utilities::get_country_name(*this, country);
-		dict[flag_rect_key] = get_country_flag_rect(country);
+	dict[is_great_power_key] = country.is_great_power();
+	dict[prestige_key] = static_cast<real_t>(country.get_prestige_untracked());
+	dict[industrial_power_key] = static_cast<real_t>(country.get_industrial_power_untracked());
+	dict[military_power_key] = static_cast<real_t>(country.military_power.get_untracked());
+	dict[total_score_key] = static_cast<real_t>(country.total_score.get_untracked());
+	dict[prestige_rank_key] = static_cast<uint64_t>(country.get_prestige_rank());
+	dict[industrial_rank_key] = static_cast<uint64_t>(country.get_industrial_rank());
+	dict[military_rank_key] = static_cast<uint64_t>(country.get_military_rank());
+	dict[total_rank_key] = static_cast<uint64_t>(country.get_total_rank());
 
-		ProvinceInstance const* capital = country.get_capital();
-		Continent const* continent = capital != nullptr ? capital->province_definition.get_continent() : nullptr;
-		dict[continent_key] = continent != nullptr ? convert_to<String>(continent->get_identifier()) : String {};
+	PackedStringArray enemies;
+	for (CountryInstance const& enemy : country.get_war_enemies()) {
+		enemies.push_back(get_country_identifier(enemy));
+	}
+	dict[enemies_key] = enemies;
 
-		dict[is_great_power_key] = country.is_great_power();
-		dict[prestige_key] = static_cast<real_t>(country.get_prestige_untracked());
-		dict[industrial_power_key] = static_cast<real_t>(country.get_industrial_power_untracked());
-		dict[military_power_key] = static_cast<real_t>(country.military_power.get_untracked());
-		dict[total_score_key] = static_cast<real_t>(country.total_score.get_untracked());
-		dict[prestige_rank_key] = static_cast<uint64_t>(country.get_prestige_rank());
-		dict[industrial_rank_key] = static_cast<uint64_t>(country.get_industrial_rank());
-		dict[military_rank_key] = static_cast<uint64_t>(country.get_military_rank());
-		dict[total_rank_key] = static_cast<uint64_t>(country.get_total_rank());
+	const bool is_player = &country == player_country;
+	dict[is_player_key] = is_player;
 
-		PackedStringArray enemies;
-		for (CountryInstance const& enemy : country.get_war_enemies()) {
-			enemies.push_back(get_country_identifier(enemy));
-		}
-		dict[enemies_key] = enemies;
-
-		const bool is_player = &country == player_country;
-		dict[is_player_key] = is_player;
-
-		if (player_country != nullptr && !is_player) {
-			const CountryRelationManager::OpinionType opinion = country.get_opinion_of(*player_country);
-			dict[relation_key] = static_cast<int32_t>(player_country->get_relations_with(country));
-			dict[opinion_key] = convert_to<String>(CountryRelationManager::get_opinion_identifier(opinion));
-			dict[opinion_value_key] = static_cast<int32_t>(opinion);
-			dict[is_neighbour_key] = player_country->is_neighbour(country);
-			dict[is_in_sphere_key] = country.get_sphere_owner_untracked() == player_country;
-			dict[is_enemy_key] = player_country->is_at_war_with(country);
-			dict[is_ally_key] = are_allied(*instance_manager, *player_country, country);
-		}
-
-		ret.push_back(dict);
+	if (player_country != nullptr && !is_player) {
+		const CountryRelationManager::OpinionType opinion = country.get_opinion_of(*player_country);
+		dict[relation_key] = static_cast<int32_t>(player_country->get_relations_with(country));
+		dict[opinion_key] = convert_to<String>(CountryRelationManager::get_opinion_identifier(opinion));
+		dict[opinion_value_key] = static_cast<int32_t>(opinion);
+		dict[is_neighbour_key] = player_country->is_neighbour(country);
+		dict[is_in_sphere_key] = country.get_sphere_owner_untracked() == player_country;
+		dict[is_enemy_key] = player_country->is_at_war_with(country);
+		dict[is_ally_key] = are_allied(*instance_manager, *player_country, country);
 	}
 
+	return dict;
+}
+
+TypedArray<Dictionary> MenuSingleton::get_diplomacy_menu_country_list() const {
+	InstanceManager* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
+	ERR_FAIL_NULL_V(instance_manager, {});
+
+	TypedArray<Dictionary> ret;
+	for (CountryInstance& country : instance_manager->get_country_instance_manager().get_country_instances()) {
+		if (country.exists() && !country.is_rebel_country()) {
+			ret.push_back(_make_diplomacy_country_dict(country));
+		}
+	}
 	return ret;
 }
 

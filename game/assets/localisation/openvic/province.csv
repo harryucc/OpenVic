@@ -1,0 +1,112 @@
+;; The province window
+PROVWIN_CLOSE;Close
+PROVWIN_STATE;Part of the state {state}
+PROVWIN_STATE_POPULATION;People in the state: {count}
+PROVWIN_COLONY;Colony
+PROVWIN_PROTECTORATE;Protectorate
+PROVWIN_COLONY_DETAIL;Colonial provinces have few rights, and no factories can be built in them.
+PROVWIN_SLAVERY;Slavery is allowed here
+PROVWIN_UNCLAIMED;Unclaimed land
+PROVWIN_UNCLAIMED_DETAIL;No country owns this province.
+PROVWIN_OCCUPIED;Occupied by {country}
+PROVWIN_OCCUPIED_DETAIL;The province belongs to {owner}, but {country} controls it. Nothing can be built here until that changes.
+PROVWIN_SIEGE;The siege is {percent} done.
+PROVWIN_OWNER;Belongs to {country}
+PROVWIN_LIFE_RATING;Life rating: {value}
+PROVWIN_LIFE_RATING_DETAIL;How good the land is to live on. Low values make a place hard to settle.
+PROVWIN_ADMINISTRATION;Administration: {percent}
+PROVWIN_ADMINISTRATION_DETAIL;How well this state is run. It needs enough bureaucrats for its people.
+PROVWIN_ADMINISTRATORS;Bureaucrats in the state: {count} ({percent} of the people)
+PROVWIN_LANDOWNERS;{type}: {percent}
+PROVWIN_LANDOWNERS_DETAIL;Their share of the people in this state. They own the farms and mines, and the more there are, the more these produce.
+PROVWIN_LANDOWNERS_COUNT;In the state: {count}
+PROVWIN_LANDOWNERS_NONE;No landowners
+PROVWIN_FOCUS;National focus
+PROVWIN_FOCUS_DETAIL;National focuses aren't part of the game yet.
+PROVWIN_PRODUCES;Produces {good}
+PROVWIN_NO_GOOD;Produces nothing
+PROVWIN_INCOME;Yesterday's income: £{amount}
+PROVWIN_WORKERS;Workers: {count}
+PROVWIN_POPULATION;Population: {count}
+PROVWIN_POPULATION_DETAIL;Click the button beside the charts to see everyone in detail.
+PROVWIN_OPEN_POPULATION;Show the population
+PROVWIN_OPEN_POPULATION_DETAIL;Opens the population screen with this province.
+PROVWIN_GROWTH;Growth: {amount}
+PROVWIN_GROWTH_DETAIL;Births and deaths aren't part of the game yet, so this stays at zero.
+PROVWIN_MIGRATION;Migration: {amount}
+PROVWIN_MIGRATION_DETAIL;Moving to other places isn't part of the game yet, so this stays at zero.
+PROVWIN_WORKFORCE;Workforce
+PROVWIN_IDEOLOGY;Ideology
+PROVWIN_CULTURE;Culture
+PROVWIN_NOBODY;Nobody lives here.
+PROVWIN_NO_CRIME;No crime
+PROVWIN_CRIME;Crime: {crime}
+PROVWIN_CRIME_DETAIL;Crimes don't break out in the game yet.
+PROVWIN_CRIME_FIGHTING;Crime fighting: {percent}
+PROVWIN_CRIME_FIGHTING_DETAIL;The chance each month to end or prevent a crime. It rises with the administration of the state and the money spent on it.
+PROVWIN_MILITANCY;Militancy: {value}
+PROVWIN_MILITANCY_DETAIL;How close people are to rising up, from 0 to 10.
+PROVWIN_CONSCIOUSNESS;Political awareness: {value} of 10
+PROVWIN_LITERACY;Literacy: {percent}
+PROVWIN_LITERACY_DETAIL;How many people can read and write. It helps research.
+PROVWIN_SUPPLY_LIMIT;Supply limit
+PROVWIN_SUPPLY_LIMIT_VALUE;Supply limit: {value}
+PROVWIN_SUPPLY_LIMIT_DETAIL;How many soldiers' supplies your army can find here. It depends on the terrain, your technology, and whether the province is yours or friendly.
+PROVWIN_SUPPLY_LIMIT_NOTE;Going over it doesn't cost any men yet.
+PROVWIN_CORES;Cores
+PROVWIN_CORES_DETAIL;These countries see the province as rightfully theirs:
+PROVWIN_NO_CORES;No country has a core here.
+PROVWIN_LEVEL;Level {level}
+PROVWIN_NOT_BUILT;Not built
+PROVWIN_EXPAND;Expand
+PROVWIN_GATHERING;Buying goods
+PROVWIN_BUILDING;Building
+PROVWIN_FACTORIES;Factories
+PROVWIN_FACTORIES_TITLE;Factories in this state: {count} of {max}
+PROVWIN_NO_FACTORIES;There are no factories here.
+PROVWIN_FACTORY;{name}, level {level}: {employees} of {max} workers
+PROVWIN_FACTORY_UNFINISHED;{name}: being built
+PROVWIN_OPEN_PRODUCTION;Click to open the production screen.
+PROVWIN_ARMY;Regiments: {count} of {max}
+PROVWIN_ARMY_DETAIL;Raised from the soldiers of this province, and how many it could support.
+PROVWIN_UNITS_PRESENT;Regiments standing here now: {count}
+PROVWIN_BUILD_ARMY;Build Army
+PROVWIN_BUILD_ARMY_DETAIL;Opens the window for raising regiments.
+PROVWIN_PORT;Harbour
+PROVWIN_PORT_DETAIL;Ships can be built here with a naval base that is large enough.
+PROVWIN_NO_PORT;No harbour
+PROVWIN_NO_PORT_DETAIL;Ships can't be built in this province.
+PROVWIN_BUILD_NAVY;Build Navy
+PROVWIN_BUILD_NAVY_DETAIL;Opens the window for building ships.
+PROVWIN_RALLY_ARMY;Rally point for armies
+PROVWIN_RALLY_NAVY;Rally point for navies
+PROVWIN_RALLY_DETAIL;Rally points aren't part of the game yet.
+PROVWIN_RANK;Number {rank} in the world
+PROVWIN_STATUS;Standing in the world
+PROVWIN_GOVERNMENT;Form of government
+PROVWIN_PARTY;Ruling party
+PROVWIN_SCORE;Score
+PROVWIN_SCORE_RANK;Rank
+PROVWIN_PRESTIGE;Prestige
+PROVWIN_PRESTIGE_DETAIL;Fame, from technology, wars and diplomacy.
+PROVWIN_INDUSTRY;Industry
+PROVWIN_INDUSTRY_DETAIL;The size of its factories and investments.
+PROVWIN_MILITARY;Military
+PROVWIN_MILITARY_DETAIL;The strength of its armies, navies and leaders.
+PROVWIN_TOTAL;Total
+PROVWIN_TOTAL_DETAIL;Prestige, industry and military together. The highest countries are the great powers.
+PROVWIN_SCORE_VALUES;Score {score}, number {rank} in the world
+PROVWIN_RELATION;Relation with you: {value}
+PROVWIN_RELATION_DETAIL;From -200 (enemies) to 200 (friends).
+PROVWIN_OPINION;Their opinion of you: {opinion}
+PROVWIN_SPHERE;In sphere of
+PROVWIN_SPHERE_DETAIL;The great power which leads this country's trade and diplomacy.
+PROVWIN_SATELLITE;Satellite of
+PROVWIN_SATELLITE_DETAIL;The country which it has to follow.
+PROVWIN_ALLIES;Allied with
+PROVWIN_ALLIES_DETAIL;Countries which promised to help it in a war.
+PROVWIN_ENEMIES;At war with
+PROVWIN_ENEMIES_DETAIL;Countries which it is fighting now.
+PROVWIN_NONE;Nobody
+PROVWIN_DIPLOMACY;Go to Diplomacy
+PROVWIN_DIPLOMACY_DETAIL;Opens the diplomacy screen with this country, where you can also talk to it.
