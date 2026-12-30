@@ -1,8 +1,8 @@
 class_name OrnatePanel
 extends PanelContainer
 
-## Our own panels in the style of the 1830s: burgundy cloth in a gold frame, and parchment sheets. Everything is drawn here,
-## without any image files, so it stays sharp at every size.
+## Our own panels in the style of the 1830s: burgundy cloth in a gold frame, and parchment sheets. Everything is drawn
+## here, without any image files, so it stays sharp at every size. Also has buttons and fonts to match.
 
 enum Style {
 	WINDOW, PARCHMENT, PLAQUE,
@@ -19,6 +19,13 @@ const PARCHMENT_EDGE_COLOUR := Color("a98f5f")
 const INK := Color("2c1c10")
 const FAINT_INK := Color("6b5638")
 const CREAM := Color("f4e8cb")
+const FAINT_CREAM := Color("bfa987")
+const BUTTON_COLOUR := Color("5c2029")
+const DARK_BUTTON_COLOUR := Color("2c0f15")
+
+const FONT: FontFile = preload("res://assets/fonts/EBGaramond.ttf")
+const NORMAL_WEIGHT: int = 500
+const BOLD_WEIGHT: int = 700
 
 const _TEXTURE_SCALE: float = 3.0
 const _CORNER_SIZE: float = 46.0
@@ -32,7 +39,7 @@ const _CORNER_PATHS: String = (
 	"<path d=\"M5 5C20 5 32 8 41 5C37 13 29 14 22 12C27 17 26 23 20 23C16 23 15 18 18 17"
 	+ "C13 17 13 24 17 27C12 26 11 24 12 22C14 29 13 37 5 41C8 32 5 20 5 5Z\"/>"
 	+ "<path d=\"M23 23C28 24 31 28 30 33C28 30 25 29 23 30C24 27 24 25 23 23Z\"/>"
-	+ "<circle cx=\"9.500\" cy=\"9.500\" r=\"2.600\"/>"
+	+ "<circle cx=\"9.5\" cy=\"9.5\" r=\"2.6\"/>"
 )
 const _SMALL_CORNER_PATHS: String = (
 	"<path d=\"M1 1H14C11 2 9 3 8 5C10 6 9 9 7 9C6 9 5 8 5 7C3 9 2 11 1 14Z\"/>"
@@ -46,7 +53,14 @@ const _PATTERN_PATHS: String = (
 	+ "<path d=\"M0 57C0 50 6 46 12 46C11 52 7 56 0 57ZM40 57C40 50 34 46 28 46C29 52 33 56 40 57Z\"/>"
 )
 
+const _CHECK_SIZE := Vector2(16, 16)
+const _CHECK_PATHS: String = (
+	"<circle cx=\"8\" cy=\"8\" r=\"6.5\" fill=\"#f4e8cb\" stroke=\"#6b4a1c\" stroke-width=\"1.5\"/>"
+)
+const _CHECKED_PATHS: String = _CHECK_PATHS + "<circle cx=\"8\" cy=\"8\" r=\"3.5\" fill=\"#7a2430\"/>"
+
 static var _textures: Dictionary
+static var _fonts: Dictionary
 
 var _style: Style
 
@@ -158,3 +172,75 @@ static func _get_texture(texture_name: StringName, texture_size: Vector2, paths:
 			push_warning("Failed to draw the ornament ", texture_name)
 		_textures[texture_name] = ImageTexture.create_from_image(image) if error == OK else null
 	return _textures[texture_name]
+
+
+static func get_font(weight: int) -> Font:
+	if not _fonts.has(weight):
+		var font := FontVariation.new()
+		font.base_font = FONT
+		font.variation_opentype = { TextServerManager.get_primary_interface().name_to_tag("weight"): weight }
+		_fonts[weight] = font
+	return _fonts[weight]
+
+
+## Gives everything inside the control the old-style font and scroll bars to match.
+static func apply_theme(control: Control) -> void:
+	var ornate_theme := Theme.new()
+	ornate_theme.default_font = get_font(NORMAL_WEIGHT)
+	ornate_theme.set_stylebox(&"scroll", &"VScrollBar", make_box(Color(GOLD_DARK, 0.3), Color(GOLD_DARK, 0.6), 4, 1))
+	ornate_theme.set_stylebox(&"grabber", &"VScrollBar", make_box(BUTTON_COLOUR, GOLD, 4, 1))
+	for grabber_name: StringName in [&"grabber_highlight", &"grabber_pressed"]:
+		ornate_theme.set_stylebox(grabber_name, &"VScrollBar", make_box(BUTTON_COLOUR.lightened(0.12), GOLD, 4, 1))
+	control.theme = ornate_theme
+
+
+static func make_box(colour: Color, border_colour: Color, margin: float, border: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = colour
+	box.border_color = border_colour
+	box.set_border_width_all(border)
+	box.set_corner_radius_all(2)
+	box.set_content_margin_all(margin)
+	return box
+
+
+static func style_button(
+	button: Button, colour: Color = BUTTON_COLOUR, border_colour: Color = GOLD, border: int = 1, margin: float = 6.0
+) -> void:
+	button.add_theme_stylebox_override(&"normal", make_box(colour, border_colour, margin, border))
+	button.add_theme_stylebox_override(&"hover", make_box(colour.lightened(0.12), border_colour, margin, border))
+	button.add_theme_stylebox_override(&"pressed", make_box(colour.darkened(0.15), border_colour, margin, border))
+	button.add_theme_stylebox_override(&"disabled", make_box(DARK_BUTTON_COLOUR, GOLD_DARK, margin, border))
+	for colour_name: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
+		button.add_theme_color_override(colour_name, CREAM)
+	button.add_theme_color_override(&"font_disabled_color", FAINT_CREAM)
+
+
+## For a tab which is open, and disabled so that it can't be clicked again.
+static func style_open_tab(button: Button) -> void:
+	var box: StyleBoxFlat = button.get_theme_stylebox(&"disabled").duplicate()
+	box.bg_color = BUTTON_COLOUR.lightened(0.15)
+	box.border_color = GOLD_LIGHT
+	button.add_theme_stylebox_override(&"disabled", box)
+	button.add_theme_color_override(&"font_disabled_color", CREAM)
+
+
+## For rows on parchment of which one can be picked.
+static func style_check_box(check_box: CheckBox) -> void:
+	for box_name: StringName in [&"normal", &"pressed"]:
+		check_box.add_theme_stylebox_override(box_name, make_box(Color.TRANSPARENT, Color.TRANSPARENT, 2, 0))
+	for box_name: StringName in [&"hover", &"hover_pressed"]:
+		check_box.add_theme_stylebox_override(box_name, make_box(Color(GOLD_DARK, 0.18), Color.TRANSPARENT, 2, 0))
+	for colour_name: StringName in [
+		&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color",
+	]:
+		check_box.add_theme_color_override(colour_name, INK)
+	check_box.add_theme_icon_override(&"radio_unchecked", _get_icon(&"unchecked", _CHECK_SIZE, _CHECK_PATHS))
+	check_box.add_theme_icon_override(&"radio_checked", _get_icon(&"checked", _CHECK_SIZE, _CHECKED_PATHS))
+
+
+static func _get_icon(icon_name: StringName, icon_size: Vector2, paths: String) -> Texture2D:
+	var icon: ImageTexture = _get_texture(icon_name, icon_size, paths, INK) as ImageTexture
+	if icon:
+		icon.set_size_override(Vector2i(icon_size))
+	return icon
