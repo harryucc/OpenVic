@@ -7,6 +7,13 @@
 	<tutorials>
 	</tutorials>
 	<methods>
+		<method name="assign_leader" qualifiers="const">
+			<return type="void" />
+			<param index="0" name="leader_id" type="int" />
+			<param index="1" name="group_id" type="int" />
+			<description>
+			</description>
+		</method>
 		<method name="create_leader" qualifiers="const">
 			<return type="void" />
 			<param index="0" name="is_general" type="bool" />

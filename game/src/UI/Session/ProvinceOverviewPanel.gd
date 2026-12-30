@@ -14,14 +14,14 @@ enum ExpansionState {
 	CANNOT_EXPAND, CAN_EXPAND, PREPARING, EXPANDING,
 }
 
-const ProvinceIcons = preload("res://src/UI/Session/ProvinceIcons.gd")
 const ProvinceLandscape = preload("res://src/UI/Session/ProvinceLandscape.gd")
 
 const CONTENT_WIDTH: float = 360.0
 const MARGIN: float = 6.0
 const FOREIGN_LANDSCAPE_HEIGHT: float = 104.0
 const OWN_LANDSCAPE_HEIGHT: float = 62.0
-const ICON_SIZE: float = 20.0
+const ICON_SIZE: float = 22.0
+const SCORE_ICON_SIZE: float = 20.0
 const FLAG_SIZE := Vector2(24, 15)
 const MAX_FLAGS: int = 6
 # Matches State::MAX_FACTORY_COUNT
@@ -48,27 +48,19 @@ const RELATIONS: Array[Array] = [
 class Figure:
 	extends HBoxContainer
 
-	var icon := TextureRect.new()
+	var icon: ProvinceIcon
 	var label := Label.new()
 
 	func _init(icon_name: StringName, colour: Color, font_size: int = 14) -> void:
 		add_theme_constant_override(&"separation", 3)
 		mouse_filter = Control.MOUSE_FILTER_PASS
-		icon.custom_minimum_size = Vector2.ONE * ICON_SIZE
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon = ProvinceIcon.new(icon_name, ICON_SIZE)
 		add_child(icon)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override(&"font_size", font_size)
 		label.add_theme_color_override(&"font_color", colour)
 		add_child(label)
-		set_icon(icon_name)
-
-	func set_icon(icon_name: StringName) -> void:
-		icon.texture = ProvinceIcons.get_icon(icon_name)
 
 
 # One building with its level and what can be done with it
@@ -193,6 +185,7 @@ func _ready() -> void:
 	PlayerSingleton.province_selected.connect(_on_province_selected)
 	GameSingleton.gamestate_updated.connect(_update_info)
 	resized.connect(_update_layout)
+	get_viewport().size_changed.connect(_update_layout)
 
 	_update_info()
 
@@ -337,17 +330,17 @@ func _create_statistics_panel() -> Control:
 		title_label.text = title
 		title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(title_label)
-		var pie_chart := OrnatePieChart.new(56)
+		var pie_chart := OrnatePieChart.new(62)
 		pie_chart.hovered_slice_changed.connect(_update_pie_chart_popup.bind(pie_chart, title))
 		column.add_child(pie_chart)
 		_popup.watch(pie_chart)
 		_pie_charts.push_back(pie_chart)
 	_population_button = Button.new()
-	_population_button.icon = ProvinceIcons.get_icon(&"people")
-	_population_button.expand_icon = true
 	_population_button.custom_minimum_size = Vector2(26, 38)
 	_population_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_population_button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var population_icon := ProvinceIcon.new(&"people", 0)
+	population_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 2)
+	_population_button.add_child(population_icon)
 	_setup_button(_population_button, _open_population, 1)
 	people_row.add_child(_population_button)
 
@@ -404,9 +397,7 @@ func _create_building_panel() -> Control:
 	factory_column.add_theme_constant_override(&"separation", 0)
 	factory_column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_factory_button.add_child(factory_column)
-	var factory_icon: TextureRect = Figure.new(&"industry", OrnatePanel.CREAM).icon.duplicate()
-	factory_icon.custom_minimum_size = Vector2.ONE * 38
-	factory_column.add_child(factory_icon)
+	factory_column.add_child(ProvinceIcon.new(&"industry", 38))
 	_factory_label = _create_label(13, OrnatePanel.CREAM)
 	_factory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	factory_column.add_child(_factory_label)
@@ -419,19 +410,13 @@ func _create_building_row(index: int) -> BuildingRow:
 	row.add_theme_constant_override(&"separation", 4)
 	row.figure = _add_figure(row, _get_building_icon_name(identifier), OrnatePanel.INK, true)
 	row.figure.icon.custom_minimum_size = Vector2.ONE * 25
-	row.figure.add_theme_constant_override(&"separation", 9)
+	row.figure.add_theme_constant_override(&"separation", 6)
 	row.figure.label.add_theme_font_size_override(&"font_size", 15)
 	_expand_and_clip(row.figure.label)
-	# The level is on the icon, like a number on a chess piece
-	row.level_label = _create_label(13, OrnatePanel.CREAM, true)
-	row.level_label.add_theme_color_override(&"font_outline_color", OrnatePanel.OUTLINE)
-	row.level_label.add_theme_constant_override(&"outline_size", 5)
-	row.level_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.level_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	row.level_label.offset_right = 3
-	row.level_label.offset_bottom = 5
-	row.figure.icon.add_child(row.level_label)
+	row.level_label = _create_label(15, OrnatePanel.INK, true)
+	row.level_label.custom_minimum_size.x = 22
+	row.level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(row.level_label)
 
 	row.expand_button.custom_minimum_size = Vector2(108, 23)
 	row.expand_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -504,8 +489,13 @@ func _create_country_panel() -> Control:
 	_party_label = _add_name(names, 13)
 
 	var scores := VBoxContainer.new()
-	scores.add_theme_constant_override(&"separation", -3)
-	columns.add_child(scores)
+	# The icons fill their rows, so these can't overlap like the lines of text beside them
+	scores.add_theme_constant_override(&"separation", 1)
+	# Clear of the ornament in the corner
+	var score_margins := MarginContainer.new()
+	score_margins.add_theme_constant_override(&"margin_right", 7)
+	score_margins.add_child(scores)
+	columns.add_child(score_margins)
 	for score: Array in SCORES:
 		var score_row := HBoxContainer.new()
 		score_row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -514,11 +504,12 @@ func _create_country_panel() -> Control:
 		_popup.watch(score_row)
 		_score_rows.push_back(score_row)
 		var is_total: bool = score[3] == &""
-		var icon: TextureRect = Figure.new(&"crate" if is_total else score[3], OrnatePanel.INK).icon.duplicate()
-		icon.custom_minimum_size.y = 18
 		if is_total:
-			icon.texture = null
-		score_row.add_child(icon)
+			var gap := Control.new()
+			gap.custom_minimum_size.x = SCORE_ICON_SIZE
+			score_row.add_child(gap)
+		else:
+			score_row.add_child(ProvinceIcon.new(score[3], SCORE_ICON_SIZE))
 		for labels: Array[Label] in [_score_labels, _rank_labels]:
 			var label: Label = _create_label(14, OrnatePanel.INK, is_total)
 			label.custom_minimum_size.x = 38 if labels == _score_labels and labels.size() == _rank_labels.size() else 28
@@ -657,6 +648,7 @@ func _create_wide_button(text: StringName, action: Callable) -> Button:
 
 # In the bottom left corner, and never taller than its contents
 func _update_layout() -> void:
+	_window.scale = OrnatePanel.get_even_scale(_window)
 	_window.size = _window.get_combined_minimum_size()
 	_window.position = Vector2(MARGIN, size.y - _window.size.y - MARGIN)
 
@@ -785,7 +777,7 @@ func _update_statistics(info: Dictionary) -> void:
 	var good: String = info.get(&"good", "")
 	var good_popup: String = info.get(&"rgo_production_tooltip", "")
 	var good_icon: StringName = StringName(good)
-	_good_figure.set_icon(good_icon)
+	_good_figure.icon.icon_name = good_icon
 	_good_figure.label.text = "%.2f" % info.get(&"rgo_output_quantity_yesterday", 0.0)
 	_income_figure.label.text = "£%.2f" % info.get(&"rgo_revenue_yesterday", 0.0)
 	_workers_figure.label.text = "%s (%d%%)" % [
@@ -802,7 +794,7 @@ func _update_statistics(info: Dictionary) -> void:
 			"count": GUINode.int_to_string_commas(info.get(&"rgo_total_employees", 0)),
 		}), _to_details(info.get(&"rgo_employment_tooltip", ""))
 	)
-	_foreign_good_figure.set_icon(good_icon)
+	_foreign_good_figure.icon.icon_name = good_icon
 	_foreign_good_figure.label.text = tr(good) if good else "-"
 	_popup.set_text(_foreign_good_figure, good_title)
 
