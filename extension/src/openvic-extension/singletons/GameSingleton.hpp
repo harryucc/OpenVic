@@ -117,6 +117,9 @@ namespace OpenVic {
 
 		int32_t get_province_number_from_uv_coords(godot::Vector2 const& coords) const;
 
+		/* Empty if the province is water or has no owner. */
+		godot::String get_province_owner_identifier(int32_t province_number) const;
+
 		int32_t get_map_width() const;
 		int32_t get_map_height() const;
 		godot::Vector2i get_map_dims() const;

@@ -213,10 +213,7 @@ func _viewport_to_map_coords(pos_viewport: Vector2) -> Vector2:
 
 
 func look_at_map_position(pos: Vector2) -> void:
-	var viewport_centre: Vector2 = Vector2(
-		0.5,
-		0.5,
-	) * _viewport_dims / get_tree().root.content_scale_factor
+	var viewport_centre: Vector2 = get_viewport().get_visible_rect().get_center()
 	var pos_delta: Vector3 = _map_to_world_coords(pos) - _viewport_to_world_coords(viewport_centre)
 	_camera.position.x += pos_delta.x
 	_camera.position.z += pos_delta.z

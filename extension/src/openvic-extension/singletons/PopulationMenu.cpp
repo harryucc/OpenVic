@@ -19,6 +19,7 @@
 #include "openvic-extension/classes/GUINode.hpp"
 #include "openvic-extension/core/Convert.hpp"
 #include "openvic-extension/singletons/GameSingleton.hpp"
+#include "openvic-extension/singletons/PlayerSingleton.hpp"
 #include "openvic-extension/utility/MapHelpers.hpp"
 #include "openvic-extension/utility/Utilities.hpp"
 
@@ -41,16 +42,16 @@ godot::Error MenuSingleton::_population_menu_update_provinces() {
 
 	MapInstance const& map_instance = instance_manager->get_map_instance();
 
-	for (CountryInstance const* country :
-	     // Example Country
-	     { instance_manager->get_country_instance_manager().get_country_instance_by_identifier("ENG") }) {
-		ERR_CONTINUE(country == nullptr);
-
+	CountryInstance const* const country = PlayerSingleton::get_singleton()->get_player_country();
+	if (country != nullptr) {
 		population_menu.province_list_entries.emplace_back(population_menu_t::country_entry_t { *country });
 		population_menu.visible_province_list_entries++;
 
 		for (StateSet const& state_set : map_instance.get_state_manager().get_state_sets()) {
 			for (State const& state : state_set.get_states()) {
+				if (state.get_owner() != country) {
+					continue;
+				}
 
 				population_menu.province_list_entries.emplace_back(population_menu_t::state_entry_t { state });
 				population_menu.visible_province_list_entries++;

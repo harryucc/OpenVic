@@ -1,0 +1,24 @@
+;; Choosing a start date and country before a new game
+LOBBY_START_DATE;Start date
+LOBBY_COUNTRY;Country
+LOBBY_SEARCH;Search for a country
+LOBBY_GREAT_POWERS;Great powers
+LOBBY_OTHER_COUNTRIES;Other countries
+LOBBY_NO_COUNTRIES_FOUND;No countries found
+LOBBY_LOADING;Preparing the world...
+LOBBY_LOADING_FAILED;This start date couldn't be loaded.
+LOBBY_HINT;Click a country on the map or in the list
+LOBBY_RANK;Rank
+LOBBY_RANK_VALUE;No. {rank}
+LOBBY_PRESTIGE;Prestige
+LOBBY_INDUSTRY;Industry
+LOBBY_MILITARY;Military
+LOBBY_POPULATION;Population
+LOBBY_GOVERNMENT;Government
+LOBBY_PARTY;Party
+LOBBY_CULTURE;Culture
+LOBBY_AT_WAR_WITH;At war with
+LOBBY_ALLIES;Allies
+LOBBY_OVERLORD;Subject of
+LOBBY_SUBJECTS;Subjects
+LOBBY_MORE_NAMES; and {count} more
