@@ -38,6 +38,9 @@ namespace OpenVic {
 		[[nodiscard]] CountryInstance const* get_player_country() const;
 		void set_player_country(CountryInstance* new_player_country);
 		void set_player_country_by_province_number(int32_t province_number);
+		void set_player_country_by_identifier(godot::String const& country_identifier);
+		// Empty if there is no player country
+		godot::String get_player_country_identifier() const;
 		godot::Vector2 get_player_country_capital_position() const;
 
 		// Selected province

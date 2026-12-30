@@ -34,3 +34,10 @@ WAR_RECEIVED_WHITE_PEACE;{country} offers white peace. Open until {date}.
 WAR_RECEIVED_CONCEDE;{country} gives up and offers what you fight for. Open until {date}.
 WAR_ACCEPT;Accept
 WAR_REFUSE;Refuse
+WAR_ACQUIRE_STATE;Acquire state: pick it on the map...
+WAR_ACQUIRE_PICKED;Acquire state: {demand}
+WAR_NOTHING_IN_REACH;No state of {target} can be acquired. It has to border your land, or be on the coast if you have a coast too, and it can't be the capital's while they have others.
+WAR_PICK_HINT;Click one of the green states of {target}. They border your land or can be reached by sea.
+WAR_PICK_NOTHING;No state picked yet
+WAR_PICK_CONFIRM;Choose this state
+WAR_PICK_CANCEL;Cancel

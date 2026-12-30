@@ -21,6 +21,8 @@ var _listed_ids: Array[int]
 var _is_listing_units: bool = false
 # Same order as _listed_ids: CheckBox for units and Button for groups
 var _rows: Array[Button]
+# Type of unit - row above its units, which is a CheckBox for all of them if only one group is selected
+var _type_rows: Dictionary
 
 var _title_label: Label
 var _status_label: Label
@@ -128,12 +130,17 @@ func _update_single(group: Dictionary) -> void:
 	else:
 		_movement_label.text = tr(&"ARMY_STANDING").format({ "location": group[&"location"] })
 
-	_prepare_rows(units, true)
+	var units_by_type: Dictionary = _group_by_type(units)
+	units = []
+	for type: String in units_by_type:
+		units.append_array(units_by_type[type])
+	_prepare_rows(units, units_by_type, true)
+	for type: String in units_by_type:
+		_update_type_row(type, units_by_type[type])
 	for index: int in units.size():
 		var unit: Dictionary = units[index]
 		_rows[index].text = tr(&"ARMY_UNIT").format({
-			"name": unit[&"name"],
-			"type": unit[&"type"],
+			"name": unit[&"name"] if unit[&"name"] else unit[&"type"],
 			"organisation": _to_percent(unit[&"organisation"]),
 			"strength": _to_percent(unit[&"strength"]),
 		})
@@ -161,7 +168,13 @@ func _update_several() -> void:
 	_status_label.text = ", ".join(sizes)
 	_movement_label.text = tr(&"ARMY_SEVERAL_HINT")
 
-	_prepare_rows(_groups, false)
+	var units: Array[Dictionary]
+	for group: Dictionary in _groups:
+		units.append_array(group[&"units"])
+	var units_by_type: Dictionary = _group_by_type(units)
+	_prepare_rows(_groups, units_by_type, false)
+	for type: String in units_by_type:
+		_update_type_row(type, units_by_type[type])
 	for index: int in _groups.size():
 		var group: Dictionary = _groups[index]
 		_rows[index].text = tr(&"ARMY_GROUP").format({
@@ -174,38 +187,114 @@ func _update_several() -> void:
 	_merge_button.visible = _can_merge()
 
 
-func _prepare_rows(items: Array[Dictionary], is_listing_units: bool) -> void:
+# Type - units of it, with the most common type first
+static func _group_by_type(units: Array[Dictionary]) -> Dictionary:
+	var units_by_type: Dictionary
+	for unit: Dictionary in units:
+		var type: String = unit[&"type"]
+		if type not in units_by_type:
+			var no_units: Array[Dictionary] = []
+			units_by_type[type] = no_units
+		units_by_type[type].push_back(unit)
+
+	var types: Array = units_by_type.keys()
+	types.sort_custom(func(left: String, right: String) -> bool:
+		var left_count: int = units_by_type[left].size()
+		var right_count: int = units_by_type[right].size()
+		return left_count > right_count if left_count != right_count else left < right
+	)
+	var sorted: Dictionary
+	for type: String in types:
+		sorted[type] = units_by_type[type]
+	return sorted
+
+
+func _update_type_row(type: String, units: Array[Dictionary]) -> void:
+	var organisation: float = 0.0
+	var strength: float = 0.0
+	for unit: Dictionary in units:
+		organisation += unit[&"organisation"]
+		strength += unit[&"strength"]
+	_type_rows[type].text = tr(&"ARMY_TYPE").format({
+		"count": units.size(),
+		"type": type,
+		"organisation": _to_percent(organisation / units.size()),
+		"strength": _to_percent(strength / units.size()),
+	})
+
+
+func _add_type_row(type: String) -> void:
+	if _is_listing_units:
+		var check_box := CheckBox.new()
+		check_box.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		check_box.clip_text = true
+		check_box.tooltip_text = tr(&"ARMY_TYPE_TOOLTIP")
+		_style_button(check_box)
+		_list.add_child(check_box)
+		_type_rows[type] = check_box
+	else:
+		_type_rows[type] = _add_label(_list, 14, TEXT_COLOUR)
+
+
+func _tick_units(is_ticked: bool, rows: Array[Button]) -> void:
+	for row: Button in rows:
+		row.set_pressed_no_signal(is_ticked)
+	_update_detach_button()
+
+
+# The items are units if there is only one group, sorted the same way as units_by_type
+func _prepare_rows(items: Array[Dictionary], units_by_type: Dictionary, is_listing_units: bool) -> void:
 	var ids: Array[int]
 	for item: Dictionary in items:
 		ids.push_back(item[&"id"])
-	if ids == _listed_ids and is_listing_units == _is_listing_units:
+	if (
+		ids == _listed_ids and is_listing_units == _is_listing_units
+		and units_by_type.keys() == _type_rows.keys()
+	):
 		return
 	_listed_ids = ids
 	_is_listing_units = is_listing_units
 	_clear_rows()
 
-	for id: int in ids:
-		var row: Button
-		if is_listing_units:
-			row = CheckBox.new()
-			row.toggled.connect(_update_detach_button.unbind(1))
-		else:
-			row = Button.new()
+	if is_listing_units:
+		for type: String in units_by_type:
+			_add_type_row(type)
+			var type_rows: Array[Button] = []
+			for unit: Dictionary in units_by_type[type]:
+				var row := CheckBox.new()
+				row.toggled.connect(_update_detach_button.unbind(1))
+				# Indented below the type
+				var margin := MarginContainer.new()
+				margin.add_theme_constant_override(&"margin_left", 20)
+				_list.add_child(margin)
+				_add_row(margin, row)
+				type_rows.push_back(row)
+			_type_rows[type].toggled.connect(_tick_units.bind(type_rows))
+	else:
+		for type: String in units_by_type:
+			_add_type_row(type)
+		for id: int in ids:
+			var row := Button.new()
 			var row_ids: Array[int] = [id]
 			row.pressed.connect(func() -> void: selection_changed.emit(row_ids))
-		row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.clip_text = true
-		_style_button(row)
-		_list.add_child(row)
-		_rows.push_back(row)
+			_add_row(_list, row)
+
+
+func _add_row(parent: Control, row: Button) -> void:
+	row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.clip_text = true
+	_style_button(row)
+	parent.add_child(row)
+	_rows.push_back(row)
 
 
 func _clear_rows() -> void:
-	for row: Button in _rows:
-		_list.remove_child(row)
-		row.queue_free()
+	for child: Node in _list.get_children():
+		_list.remove_child(child)
+		child.queue_free()
 	_rows.clear()
+	_type_rows.clear()
 
 
 # Two of them are in the same place

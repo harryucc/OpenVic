@@ -200,6 +200,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton:
 		return
 
+	# Clicks on the map pick a state then
+	if StatePicker.is_picking:
+		return
+
 	if event.is_action_pressed(&"map_click"):
 		_drag_start = _get_mouse_position()
 		for battle: Dictionary in _drawn_battles:

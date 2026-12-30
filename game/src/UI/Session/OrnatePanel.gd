@@ -243,6 +243,14 @@ static func style_open_tab(button: Button) -> void:
 	button.add_theme_color_override(&"font_disabled_color", CREAM)
 
 
+static func style_line_edit(line_edit: LineEdit) -> void:
+	line_edit.add_theme_stylebox_override(&"normal", make_box(PARCHMENT_COLOUR, GOLD_DARK, 5, 1))
+	line_edit.add_theme_stylebox_override(&"focus", make_box(Color.TRANSPARENT, GOLD_LIGHT, 5, 1))
+	for colour_name: StringName in [&"font_color", &"caret_color", &"clear_button_color"]:
+		line_edit.add_theme_color_override(colour_name, INK)
+	line_edit.add_theme_color_override(&"font_placeholder_color", FAINT_INK)
+
+
 ## For rows on parchment of which one can be picked.
 static func style_check_box(check_box: CheckBox) -> void:
 	for box_name: StringName in [&"normal", &"pressed"]:

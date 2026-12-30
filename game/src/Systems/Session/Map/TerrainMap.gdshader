@@ -4,8 +4,7 @@ render_mode unshaded;
 
 #include "res://src/Systems/Session/Map/ProvinceIndexSampler.gdshaderinc"
 
-// The map has two looks: detailed terrain, for the terrain map mode, and a drawn map with flat colours,
-// outlined coasts and paper grain, for every map mode which colours provinces.
+// A drawn map with flat colours, outlined coasts and paper grain.
 
 // The samplers below do not have the source_color hint because we do not want them
 // to be converted from sRGB to linear colour space, we do that manually at the end.
@@ -16,67 +15,18 @@ uniform sampler2D province_colour_tex: repeat_enable, filter_nearest;
 uniform sampler2D province_owner_tex: repeat_enable, filter_nearest;
 // Distance to the nearest coast in map pixels, positive in water and negative on land
 uniform sampler2D coast_distance_tex: repeat_enable, filter_linear;
-// Whether to use the drawn map rather than the terrain
-uniform bool drawn_map;
 // Whether to draw lines along the borders between countries
 uniform bool draw_country_borders;
 // Index of the mouse over the map mesh
 uniform uint hover_index;
 // Index of the currently selected province
 uniform uint selected_index;
-// Cosmetic terrain textures
-uniform sampler2DArray terrain_tex: repeat_enable, filter_linear;
-// Factor converting pixels to terrain tile size
-uniform float terrain_tile_factor;
-// Land map tint
-uniform sampler2D colormap_land_tex: repeat_enable, filter_linear;
-// Water map tint
-uniform sampler2D colormap_water_tex: repeat_enable, filter_linear;
-
 const float HIGHLIGHT_STRENGTH = 0.4;
 
 float get_highlight(const uint province_index) {
 	return HIGHLIGHT_STRENGTH * (
 		float(province_index == hover_index) + float(province_index == selected_index)
 	) * float(province_index != 0u);
-}
-
-// Terrain colour (rgb) and highlight strength (a) at the specified corner of the current pixel
-vec4 get_terrain_corner(
-	const vec2 uv, const vec2 terrain_uv, const vec3 land_tint_colour, const vec3 water_tint_colour
-) {
-	uvec3 province_data = read_uvec3(uv);
-	// Terrain index 0 is water, otherwise land
-	uint terrain_index = province_data.z;
-
-	vec3 land_colour = texture(terrain_tex, vec3(terrain_uv, float(terrain_index))).rgb;
-	land_colour = mix(land_colour, land_tint_colour, 0.3);
-
-	// TODO - proper water texture
-	return vec4(
-		mix(land_colour, water_tint_colour, float(terrain_index == 0u)),
-		get_highlight(uvec2_to_uint(province_data.xy))
-	);
-}
-
-vec3 get_terrain_colour(vec2 uv, vec2 map_size) {
-	vec2 uv_map_pixels = fma(uv, map_size, vec2(0.5));
-	// Offset of uv_map_pixels from the top left corner of the current pixel
-	vec2 pixel_offset = fract(uv_map_pixels);
-	vec2 half_pixel_size = 0.49 / map_size;
-	vec2 terrain_uv = 0.5 - uv_map_pixels * terrain_tile_factor;
-
-	vec2 colormap_uv = vec2(uv.x, 1.0 - uv.y);
-	vec3 land_tint_colour = texture(colormap_land_tex, colormap_uv).rgb;
-	vec3 water_tint_colour = texture(colormap_water_tex, colormap_uv).rgb;
-
-	vec4 mm = get_terrain_corner(uv + vec2(-1, -1) * half_pixel_size, terrain_uv, land_tint_colour, water_tint_colour);
-	vec4 pm = get_terrain_corner(uv + vec2(+1, -1) * half_pixel_size, terrain_uv, land_tint_colour, water_tint_colour);
-	vec4 mp = get_terrain_corner(uv + vec2(-1, +1) * half_pixel_size, terrain_uv, land_tint_colour, water_tint_colour);
-	vec4 pp = get_terrain_corner(uv + vec2(+1, +1) * half_pixel_size, terrain_uv, land_tint_colour, water_tint_colour);
-
-	vec4 colour = mix(mix(mm, pm, pixel_offset.x), mix(mp, pp, pixel_offset.x), pixel_offset.y);
-	return mix(colour.rgb, vec3(1.0), colour.a);
 }
 
 float hash(vec2 p) {
@@ -136,9 +86,11 @@ vec3 get_province_colour(uvec2 province_data, const float stripe_mask) {
 
 // pixel_size is the size of a screen pixel, measured in map pixels
 vec3 get_drawn_colour(vec2 uv, vec2 map_size, float pixel_size) {
-	const vec3 SEA_COLOUR = vec3(0.79, 0.82, 0.825);
-	const vec3 SHALLOW_COLOUR = vec3(0.86, 0.895, 0.90);
-	const vec3 PAPER_TINT = vec3(1.0, 0.965, 0.89);
+	const vec3 SEA_COLOUR = vec3(0.66, 0.74, 0.79);
+	const vec3 SHALLOW_COLOUR = vec3(0.75, 0.825, 0.86);
+	// Country colours are printed on cream paper: white becomes cream and black becomes grey
+	const vec3 LAND_DARKEST = vec3(0.20, 0.20, 0.17);
+	const vec3 LAND_RANGE = vec3(0.71, 0.66, 0.58);
 	const vec3 INK_COLOUR = vec3(0.09, 0.09, 0.10);
 
 	vec2 map_pos = uv * map_size;
@@ -199,15 +151,15 @@ vec3 get_drawn_colour(vec2 uv, vec2 map_size, float pixel_size) {
 
 	// Water, with thin lines following the coast
 	vec3 water_colour = mix(SHALLOW_COLOUR, SEA_COLOUR, smoothstep(1.0, 5.5, coast_distance));
-	float ripple_half_width = max(0.4 * pixel_size, 0.05);
+	float ripple_half_width = max(0.35 * pixel_size, 0.03);
 	float ripples = 0.0;
 	for (int i = 0; i < 3; i++) {
-		float ripple_distance = abs(coast_distance - 2.2 - 1.15 * float(i));
-		ripples = max(ripples, line_coverage(ripple_distance, ripple_half_width, pixel_size) * (0.6 - 0.12 * float(i)));
+		float ripple_distance = abs(coast_distance - 1.6 - 1.15 * float(i));
+		ripples = max(ripples, line_coverage(ripple_distance, ripple_half_width, pixel_size));
 	}
 	// When zoomed out the lines would merge into a grey band
 	ripples *= 1.0 - smoothstep(0.7, 1.3, pixel_size);
-	water_colour = mix(water_colour, INK_COLOUR, ripples);
+	water_colour *= 1.0 - 0.5 * ripples;
 	water_colour = mix(water_colour, vec3(1.0), water_highlight / max(1.0 - land_weight, 0.001));
 
 	vec3 colour = water_colour;
@@ -251,22 +203,22 @@ vec3 get_drawn_colour(vec2 uv, vec2 map_size, float pixel_size) {
 			float edge_distance = share_to_distance(best_share / (best_share + second_share));
 			land_colour = mix(land_colour, colours[second], clamp(0.5 - edge_distance / pixel_size, 0.0, 0.5));
 		}
-		land_colour *= PAPER_TINT;
+		land_colour = fma(land_colour, LAND_RANGE, LAND_DARKEST);
 
 		// Faint lines between provinces, only when zoomed in
-		float province_lines = 0.35 * (1.0 - smoothstep(0.15, 0.3, pixel_size));
+		float province_lines = 0.3 * (1.0 - smoothstep(0.15, 0.3, pixel_size));
 		if (province_lines > 0.0 && count > 1) {
 			float province_distance = share_to_distance(shares[main_province] / land_weight);
 			land_colour = mix(
 				land_colour, INK_COLOUR,
-				province_lines * line_coverage(province_distance, max(0.5 * pixel_size, 0.025), pixel_size)
+				province_lines * line_coverage(province_distance, max(0.4 * pixel_size, 0.015), pixel_size)
 			);
 		}
 
 		if (draw_country_borders && owner_share < land_weight - 0.001) {
-			float half_width = clamp(0.8 * pixel_size, 0.07, 1.0);
+			float half_width = clamp(0.5 * pixel_size, 0.03, 1.0);
 			float border_distance = share_to_distance(owner_share / land_weight);
-			land_colour = mix(land_colour, INK_COLOUR, 0.75 * line_coverage(border_distance, half_width, pixel_size));
+			land_colour = mix(land_colour, INK_COLOUR, 0.65 * line_coverage(border_distance, half_width, pixel_size));
 		}
 
 		land_colour = mix(land_colour, vec3(1.0), land_highlight / land_weight);
@@ -274,8 +226,8 @@ vec3 get_drawn_colour(vec2 uv, vec2 map_size, float pixel_size) {
 	}
 
 	// Coastline
-	float coast_half_width = clamp(1.1 * pixel_size, 0.11, 0.9);
-	colour = mix(colour, INK_COLOUR, 0.9 * line_coverage(abs(coast_distance + 0.15), coast_half_width, pixel_size));
+	float coast_half_width = clamp(0.75 * pixel_size, 0.05, 0.9);
+	colour = mix(colour, INK_COLOUR, 0.9 * line_coverage(abs(coast_distance + 0.1), coast_half_width, pixel_size));
 
 	return colour * (1.0 + grain);
 }
@@ -291,13 +243,11 @@ vec3 srgb_to_linear(vec3 srgb) {
 
 void fragment() {
 
-	// TODO - rivers, fog of war
+	// TODO - fog of war
 
 	vec2 map_size = vec2(textureSize(province_shape_tex, 0).xy) * province_shape_subdivisions;
 	vec2 map_pos = UV * map_size;
 	float pixel_size = max(0.5 * (length(dFdx(map_pos)) + length(dFdy(map_pos))), 0.001);
 
-	ALBEDO = srgb_to_linear(
-		drawn_map ? get_drawn_colour(UV, map_size, pixel_size) : get_terrain_colour(UV, map_size)
-	);
+	ALBEDO = srgb_to_linear(get_drawn_colour(UV, map_size, pixel_size));
 }

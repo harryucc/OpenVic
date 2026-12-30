@@ -13,6 +13,14 @@
 			<description>
 			</description>
 		</method>
+		<method name="generate_river_mesh" qualifiers="const">
+			<return type="ArrayMesh" />
+			<param index="0" name="corner" type="Vector2" />
+			<param index="1" name="size" type="Vector2" />
+			<description>
+				Returns a mesh of all rivers for a map of the given [param size], whose lowest coordinates are [param corner]. It has no width by itself, the river shader adds it.
+			</description>
+		</method>
 		<method name="get_bookmark_info" qualifiers="const">
 			<return type="Dictionary[]" />
 			<description>
@@ -154,12 +162,6 @@
 				Return a [Texture2DArray] containing all the textures that the province shape image was split into.
 			</description>
 		</method>
-		<method name="get_terrain_texture" qualifiers="const">
-			<return type="Texture2DArray" />
-			<description>
-				Return a [Texture2DArray] containing all terrain textures, both the solid blue generated water texture and the loaded land terrain textures.
-			</description>
-		</method>
 		<method name="is_bookmark_loaded" qualifiers="const">
 			<return type="bool" />
 			<description>
@@ -208,6 +210,14 @@
 			<param index="0" name="path" type="String" />
 			<description>
 				Set the dataloading roots to those provided in [param path] which should contain full filepaths to the base game's installation and where the search for mods will begin from. Returns [code]FAILED[/code] if there are any problems when setting the dataloading roots, otherwise returns [code]OK[/code].
+			</description>
+		</method>
+		<method name="set_highlighted_provinces">
+			<return type="void" />
+			<param index="0" name="candidates" type="PackedInt32Array" />
+			<param index="1" name="picked" type="PackedInt32Array" />
+			<description>
+				While there are [param candidates], the map only shows these provinces in colour, and the [param picked] ones in gold.
 			</description>
 		</method>
 		<method name="set_mapmode">

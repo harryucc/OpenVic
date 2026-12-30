@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/texture2d_array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -32,6 +33,9 @@ namespace OpenVic {
 		godot::Ref<godot::Texture2DArray> province_shape_texture;
 		godot::Ref<godot::Image> province_colour_image;
 		godot::Ref<godot::ImageTexture> province_colour_texture;
+		/* Province numbers, see set_highlighted_provinces */
+		godot::PackedInt32Array highlighted_candidates;
+		godot::PackedInt32Array highlighted_picked;
 		godot::PackedByteArray province_owner_data; /* The data last sent to province_owner_texture. */
 		godot::Ref<godot::ImageTexture> province_owner_texture;
 		godot::Ref<godot::ImageTexture> coast_distance_texture;
@@ -39,7 +43,6 @@ namespace OpenVic {
 		std::vector<std::vector<MapGeometry::point_t>> province_land_points;
 		Mapmode const* mapmode = &Mapmode::ERROR_MAPMODE; // This should never be null, if no mapmode is set then it'll point to
 		                                                  // Mapmode::ERROR_MAPMODE
-		godot::Ref<godot::Texture2DArray> terrain_texture;
 
 		inline static const godot::Vector2i PROPERTY(flag_dims, { 128, 64 }); /* The size in pixels of an individual flag. */
 		int32_t flag_sheet_count = 0; /* The number of flags in the flag sheet. */
@@ -57,7 +60,6 @@ namespace OpenVic {
 		godot::Error _load_coast_distances();
 		void _load_province_land_points();
 		godot::Error _load_map_images();
-		godot::Error _load_terrain_variants();
 		godot::Error _load_flag_sheet();
 
 	protected:
@@ -117,6 +119,9 @@ namespace OpenVic {
 
 		int32_t get_province_number_from_uv_coords(godot::Vector2 const& coords) const;
 
+		/* Empty if the province is water or has no owner. */
+		godot::String get_province_owner_identifier(int32_t province_number) const;
+
 		int32_t get_map_width() const;
 		int32_t get_map_height() const;
 		godot::Vector2i get_map_dims() const;
@@ -124,9 +129,6 @@ namespace OpenVic {
 		godot::Vector2 normalise_map_position(fvec2_t const& position) const;
 		godot::Vector2 get_billboard_pos(ProvinceDefinition const& province) const;
 		godot::Vector2 get_bookmark_start_position() const;
-
-		/* The cosmetic terrain textures stored in a Texture2DArray. */
-		godot::Ref<godot::Texture2DArray> get_terrain_texture() const;
 
 		godot::Ref<godot::Image> get_flag_sheet_image() const;
 		godot::Ref<godot::ImageTexture> get_flag_sheet_texture() const;
@@ -155,6 +157,8 @@ namespace OpenVic {
 
 		/* The distance to the nearest coast in pixels, positive in water and negative on land. */
 		godot::Ref<godot::ImageTexture> get_coast_distance_texture() const;
+		/* A mesh of all rivers, for a map with the given corner (lowest coordinates) and size. Needs Rivers.gdshader. */
+		godot::Ref<godot::ArrayMesh> generate_river_mesh(godot::Vector2 const& corner, godot::Vector2 const& size) const;
 
 		godot::TypedArray<godot::Dictionary> get_province_names() const;
 		/* Where to write the names of countries on the map, based on the provinces they currently own. */
@@ -165,6 +169,10 @@ namespace OpenVic {
 		godot::String get_mapmode_localisation_key(int32_t index) const;
 		int32_t get_current_mapmode_index() const;
 		godot::Error set_mapmode(int32_t index);
+		/* While there are candidates, the map only shows these provinces in colour, and the picked ones in gold. */
+		void set_highlighted_provinces(
+			godot::PackedInt32Array const& candidates, godot::PackedInt32Array const& picked
+		);
 		bool is_parchment_mapmode_allowed() const;
 
 		godot::Error update_clock();
