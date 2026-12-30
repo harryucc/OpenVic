@@ -10,7 +10,6 @@ FACTORY_TITLE;{name}, level {level}
 FACTORY_WORKERS;Workers: {count} of {max}
 FACTORY_GOODS;Made {output} {good} yesterday. In stock / needed per day: {inputs}
 FACTORY_PROFIT;Profit per day: {profit}, cash: {budget}
-FACTORY_MONEY_TOOLTIP;Yesterday\nSales: {revenue}\nGoods used: {inputs}\nMinimum wages: {wages}\nSubsidies: {subsidies}\n\nProfit is the average of a week. What the factory doesn't need goes to its workers and owners.
 FACTORY_GATHERING;Gathering building goods: {percent}%
 FACTORY_BUILDING;Finished on {date}
 FACTORY_IS_CLOSED;Closed
@@ -28,14 +27,50 @@ FACTORY_PRIORITY_TOOLTIP;Factories with a higher priority hire first.
 FACTORY_DESTROY;Destroy
 FACTORY_CANCEL;Cancel
 FACTORY_CONFIRM;Click again to confirm
-FACTORY_COST_GOODS;Building goods:
-FACTORY_COST_MONEY;First supplies, paid straight away:
+FACTORY_COST_GOODS;Building goods
+FACTORY_COST_MONEY;First supplies, paid straight away
 FACTORY_BUILD_TITLE;Build a factory
 FACTORY_BUILD_NOTE;The margin is a guess from today's prices.
 FACTORY_BUILD_OPTION;{name} ({good}), cost about {cost}, margin {margin}
 FACTORY_NOTHING_TO_BUILD;No other factory can be built here. New types come from technologies.
 FACTORY_COLONIAL_STATE;Factories can't be built in colonies.
-FACTORY_PARTY_FORBIDS_BUILDING;Your ruling party doesn't let the government build factories.
+FACTORY_PARTY_FORBIDS_BUILDING;Your ruling party's policy doesn't let the government build factories.
 FACTORY_STATE_FULL;A state can have at most 8 factories.
-FACTORY_DAILY_NEEDS;Needs per day and level:
+FACTORY_DAILY_NEEDS;Needs per day and level
 FACTORY_WORKERS_PER_LEVEL;Workers per level: {count}
+FACTORY_COST_TOTAL;Total at today's prices
+FACTORY_COST_DAYS;Days to build once all goods are there
+FACTORY_COLUMN_SCORE;Score
+FACTORY_NO_CONTINENT;Elsewhere
+FACTORY_REGION_IS_BUILDING;A factory is being built or expanded here.
+FACTORY_SCORE;Industry score: {score} of at most {max}
+FACTORY_SCORE_TOOLTIP;Every finished factory level gives up to 4 points. It only counts levels and workers, not profit or output, so it rises when a factory or an expansion is finished.
+FACTORY_SCORE_NEEDS_WORKERS;There are {workers} factory workers in this region for {jobs} jobs. More levels won't raise the score until more people work in factories.
+FACTORY_GATHERING_TOOLTIP;The time to build starts when all of these have been bought. The construction slider in the budget limits how fast that goes.
+FACTORY_BUILDING_TOOLTIP;All goods have arrived. The new level counts once it's finished.
+FACTORY_LACKS_INPUTS_TOOLTIP;The world market doesn't have enough of what this factory needs, or the factory can't pay for it.
+FACTORY_REDUCED_TOOLTIP;It makes less when it would lose money, and more again when prices improve.
+FACTORY_JOBLESS_IN_REGION;Jobless in this region
+FACTORY_INPUTS_TOOLTIP;In stock / needed per day
+FACTORY_GOODS_TITLE;Goods it needs
+FACTORY_MONEY_TITLE;Yesterday's money
+FACTORY_SALES;Sales
+FACTORY_GOODS_USED;Goods used
+FACTORY_WAGES;Minimum wages
+FACTORY_SUBSIDIES;Subsidies
+FACTORY_MONEY_NOTE;The profit shown is the average of a week. What the factory doesn't need goes to its workers and owners.
+FACTORY_EXPAND_TITLE;Expand to level {level}
+FACTORY_ALREADY_GROWING;It's already being built or expanded. Wait until that's finished.
+FACTORY_MAX_LEVEL;It's as big as this type of factory can get.
+FACTORY_NEEDS_TECHNOLOGY;You don't have the technology for this factory yet.
+FACTORY_FORBIDDEN;Your country's laws don't let the government do this.
+FACTORY_FORBIDDEN_BY_POLICY;Your ruling party's policy, {policy}, doesn't let the government do this.
+FACTORY_NEVER_ALLOWED;Your country's laws don't let the government do this.
+FACTORY_ALLOWING_POLICIES;Policies which allow it: {policies}.
+FACTORY_CAPITALISTS_EXPAND;Your capitalists can expand factories with their own money.
+FACTORY_CAPITALISTS_BUILD;Your capitalists can build them with their own money.
+FACTORY_OPEN_TOOLTIP;It will hire workers and buy goods again.
+FACTORY_PRIORITY_TITLE;Hiring priority
+FACTORY_DESTROY_TOOLTIP;Removes the factory for good. Its cash goes to the treasury.
+FACTORY_CANCEL_TOOLTIP;Stops building it. The goods bought so far are lost.
+FACTORY_TOO_EXPENSIVE;The first supplies cost {cost}, and the treasury has {cash}.

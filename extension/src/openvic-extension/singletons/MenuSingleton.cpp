@@ -1,15 +1,21 @@
 #include "MenuSingleton.hpp"
 
+#include <algorithm>
 #include <span>
+#include <utility>
 
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include <openvic-simulation/core/object/Colour.hpp>
 #include <openvic-simulation/core/object/FixedPoint.hpp>
 #include <openvic-simulation/core/object/FixedPoint/Math.hpp>
+#include <openvic-simulation/country/CountryParty.hpp>
 #include <openvic-simulation/economy/BuildingType.hpp>
 #include <openvic-simulation/economy/ConstructionProject.hpp>
 #include <openvic-simulation/economy/GoodDefinition.hpp>
+#include <openvic-simulation/economy/GoodInstance.hpp>
+#include <openvic-simulation/economy/production/FactoryProducer.hpp>
+#include <openvic-simulation/map/State.hpp>
 #include <openvic-simulation/modifier/Modifier.hpp>
 #include <openvic-simulation/politics/PartyPolicy.hpp>
 #include <openvic-simulation/population/PopType.hpp>
@@ -1202,6 +1208,38 @@ int32_t MenuSingleton::get_rgo_owner_pop_icon_index() const {
 
 /* TOPBAR */
 
+namespace {
+	struct topbar_good_t {
+		GoodInstance const* good;
+		fixed_point_t quantity;
+		fixed_point_t value;
+	};
+}
+
+// The goods worth the most money, as an array of dictionaries. Fewer than max_count if there aren't enough.
+static TypedArray<Dictionary> make_topbar_goods(memory::vector<topbar_good_t>& goods, size_t max_count) {
+	static const StringName good_index_key = "good_index";
+	static const StringName identifier_key = "identifier";
+	static const StringName quantity_key = "quantity";
+	static const StringName value_key = "value";
+
+	std::stable_sort(goods.begin(), goods.end(), [](topbar_good_t const& a, topbar_good_t const& b) -> bool {
+		return a.value > b.value;
+	});
+
+	TypedArray<Dictionary> ret;
+	for (size_t index = 0; index < std::min(goods.size(), max_count); ++index) {
+		topbar_good_t const& good = goods[index];
+		Dictionary good_dict;
+		good_dict[good_index_key] = static_cast<int32_t>(type_safe::get(good.good->good_definition.index));
+		good_dict[identifier_key] = convert_to<String>(good.good->get_identifier());
+		good_dict[quantity_key] = static_cast<real_t>(good.quantity);
+		good_dict[value_key] = static_cast<real_t>(good.value);
+		ret.push_back(good_dict);
+	}
+	return ret;
+}
+
 Dictionary MenuSingleton::get_topbar_info() const {
 	CountryInstance* country_ptr = PlayerSingleton::get_singleton()->get_player_country();
 	if (country_ptr == nullptr) {
@@ -1224,7 +1262,69 @@ Dictionary MenuSingleton::get_topbar_info() const {
 	ret[country_status_key] = static_cast<int32_t>(country.get_country_status());
 	ret[total_rank_key] = static_cast<uint64_t>(country.get_total_rank());
 
-	// Production
+	// Production and Trade
+	{
+		static const StringName produced_goods_key = "produced_goods";
+		static const StringName imported_goods_key = "imported_goods";
+		static const StringName exported_goods_key = "exported_goods";
+
+		static constexpr size_t PRODUCED_GOOD_COUNT = 5;
+		static constexpr size_t TRADED_GOOD_COUNT = 3;
+
+		memory::vector<topbar_good_t> produced, imported, exported;
+		for (auto const& [good, good_data] : country.get_goods_data()) {
+			const fixed_point_t price = good.get_price();
+
+			fixed_point_t quantity_produced;
+			for (auto const& [production_type, quantity] : good_data.production_per_production_type) {
+				quantity_produced += quantity;
+			}
+			// Amounts which would be shown as 0.00 are left out, they can come from rounding
+			if (quantity_produced >= fixed_point_t::_0_01) {
+				produced.push_back({ &good, quantity_produced, quantity_produced * price });
+			}
+
+			const fixed_point_t net_exports = good_data.exported_amount;
+			if (net_exports >= fixed_point_t::_0_01) {
+				exported.push_back({ &good, net_exports, net_exports * price });
+			} else if (net_exports <= -fixed_point_t::_0_01) {
+				imported.push_back({ &good, -net_exports, -net_exports * price });
+			}
+		}
+
+		ret[produced_goods_key] = make_topbar_goods(produced, PRODUCED_GOOD_COUNT);
+		ret[imported_goods_key] = make_topbar_goods(imported, TRADED_GOOD_COUNT);
+		ret[exported_goods_key] = make_topbar_goods(exported, TRADED_GOOD_COUNT);
+	}
+	{
+		static const StringName factories_in_construction_key = "factories_in_construction";
+		static const StringName closed_factories_key = "closed_factories";
+		static const StringName unemployed_factory_workers_key = "unemployed_factory_workers";
+
+		int64_t factories_in_construction = 0, closed_factories = 0;
+		for (State const* state : country.get_states()) {
+			for (memory::unique_ptr<FactoryProducer> const& factory : state->get_factories()) {
+				if (factory->building.is_expansion_in_progress()) {
+					++factories_in_construction;
+				}
+				if (factory->is_built() && factory->is_closed()) {
+					++closed_factories;
+				}
+			}
+		}
+
+		int64_t unemployed_factory_workers = 0;
+		for (PopType const& pop_type : definition_manager.get_pop_manager().get_pop_types()) {
+			if (pop_type.can_work_factory && pop_type.can_be_unemployed) {
+				unemployed_factory_workers +=
+					static_cast<int64_t>(type_safe::get(country.get_unemployed_pops_by_type()[pop_type.index]));
+			}
+		}
+
+		ret[factories_in_construction_key] = factories_in_construction;
+		ret[closed_factories_key] = closed_factories;
+		ret[unemployed_factory_workers_key] = unemployed_factory_workers;
+	}
 
 	// Budget
 
@@ -1378,14 +1478,50 @@ Dictionary MenuSingleton::get_topbar_info() const {
 	}
 
 	// Politics
+	{
+		static const StringName ruling_party_key = "ruling_party";
+		static const StringName ruling_party_colour_key = "ruling_party_colour";
+		static const StringName infamy_key = "infamy";
+
+		if (CountryParty const* ruling_party = country.get_ruling_party_untracked()) {
+			ret[ruling_party_key] = convert_to<String>(ruling_party->get_identifier());
+			ret[ruling_party_colour_key] = convert_to<Color>(ruling_party->get_colour());
+		}
+		ret[infamy_key] = static_cast<real_t>(country.get_infamy_untracked());
+		// TODO - suppression points, once the simulation calculates them
+	}
 
 	// Population
+	{
+		static const StringName population_key = "population";
+		static const StringName militancy_key = "militancy";
+		static const StringName consciousness_key = "consciousness";
 
-	// Trade
+		ret[population_key] = static_cast<int64_t>(type_safe::get(country.get_total_population()));
+		ret[militancy_key] = static_cast<real_t>(country.get_average_militancy());
+		ret[consciousness_key] = static_cast<real_t>(country.get_average_consciousness());
+		// TODO - population growth and national foci, once the simulation calculates them
+	}
 
 	// Diplomacy
+	{
+		static const StringName war_enemies_key = "war_enemies";
+		static const StringName is_losing_great_power_status_key = "is_losing_great_power_status";
+
+		PackedStringArray war_enemies;
+		for (CountryInstance const& enemy : country.get_war_enemies()) {
+			war_enemies.push_back(convert_to<String>(enemy.get_identifier()));
+		}
+		ret[war_enemies_key] = war_enemies;
+		ret[is_losing_great_power_status_key] = country.is_great_power() &&
+			country.get_total_rank() > definition_manager.get_define_manager().get_country_defines().get_great_power_rank();
+		// TODO - diplomatic points, once the simulation calculates them
+	}
 
 	// Military
+	static const StringName ship_count_key = "ship_count";
+	ret[ship_count_key] = static_cast<uint64_t>(country.get_ship_count());
+
 	static const StringName regiment_count_key = "regiment_count";
 	static const StringName max_supported_regiments_key = "max_supported_regiments";
 
