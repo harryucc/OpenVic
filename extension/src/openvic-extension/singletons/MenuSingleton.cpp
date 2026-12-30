@@ -66,12 +66,37 @@ String MenuSingleton::_make_modifier_effect_value_coloured(
 	return Utilities::make_modifier_effect_value_coloured(*this, format_effect, value, plus_for_non_negative);
 }
 
+// The keys of unit effects are made of several others, such as "$army_base$: $SUPPLY_CONSUMPTION$"
+static String make_modifier_effect_name(Object const& translation_object, ModifierEffect const& effect) {
+	const String key = convert_to<String>(effect.get_localisation_key());
+	const String translation = translation_object.tr(key);
+	if (translation != key) {
+		return translation;
+	}
+
+	const PackedStringArray parts = key.split("$");
+	String result;
+	for (int64_t index = 0; index < parts.size(); ++index) {
+		String const& part = parts[index];
+		if (index % 2 == 0) {
+			result += part;
+		} else if (part == "army_base") {
+			result += translation_object.tr("ALL_REGIMENTS");
+		} else if (part == "navy_base") {
+			result += translation_object.tr("ALL_SHIPS");
+		} else {
+			result += translation_object.tr(part);
+		}
+	}
+	return result;
+}
+
 String MenuSingleton::_make_modifier_effects_tooltip(ModifierValue const& modifier) const {
 	String result;
 
 	for (auto const& [effect, value] : modifier.get_values()) {
 		if (value != fixed_point_t::_0) {
-			result += "\n" + tr(convert_to<String>(effect->get_localisation_key())) + ": " +
+			result += "\n" + make_modifier_effect_name(*this, *effect) + ": " +
 			          _make_modifier_effect_value_coloured(*effect, value, true);
 		}
 	}

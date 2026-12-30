@@ -1,6 +1,6 @@
 TECHSCREEN_TITLE;Research
 TECHSCREEN_SCHOOL;School of research: {school}
-TECHSCREEN_POINTS;{daily} research points a day\n{stored} stored
+TECHSCREEN_POINTS;{daily} research points a day, {stored} stored
 TECHSCREEN_NO_RESEARCH;Nothing is being researched
 TECHSCREEN_PROGRESS;{invested} of {cost} points, done on {date}
 TECHSCREEN_NOTHING_SELECTED;No technology selected
@@ -26,3 +26,5 @@ TECHSCREEN_NO_POSSIBLE_INVENTIONS;Researching technologies makes new inventions 
 TECHSCREEN_NO_DISCOVERIES;Nothing has been discovered since the start of the game.
 TECHSCREEN_START;Research
 TECHSCREEN_SWITCH;Switch to this, losing {points} points
+ALL_REGIMENTS;All regiments
+ALL_SHIPS;All ships

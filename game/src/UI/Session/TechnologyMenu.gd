@@ -14,18 +14,23 @@ enum InventionTab {
 
 const TechnologyIcons = preload("res://src/UI/Session/TechnologyIcons.gd")
 
+const FONT: FontFile = preload("res://assets/fonts/EBGaramond.ttf")
+
 const _screen: NationManagement.Screen = NationManagement.Screen.TECHNOLOGY
 
-const BACKGROUND_COLOUR := Color(0.09, 0.13, 0.16)
-const PANEL_COLOUR := Color(0.13, 0.18, 0.22)
-const LINE_COLOUR := Color(0.29, 0.38, 0.43)
-const ACCENT_COLOUR := Color(0.89, 0.72, 0.38)
-const TEXT_COLOUR := Color(0.92, 0.9, 0.84)
-const FAINT_TEXT_COLOUR := Color(0.62, 0.67, 0.69)
+const BUTTON_COLOUR := Color("5c2029")
+const DARK_BUTTON_COLOUR := Color("2c0f15")
+const FAINT_CREAM := Color("bfa987")
 
+# Background, text and border of a technology
 const STATE_COLOURS: Array[Color] = [
-	Color(0.18, 0.37, 0.29), Color(0.17, 0.34, 0.52), Color(0.25, 0.32, 0.36), Color(0.12, 0.16, 0.19),
-	Color(0.12, 0.16, 0.19), Color(0.12, 0.16, 0.19),
+	Color("2f5238"), Color("24466b"), Color("5c2029"), Color("bda983"), Color("bda983"), Color("bda983"),
+]
+const STATE_TEXT_COLOURS: Array[Color] = [
+	OrnatePanel.CREAM, OrnatePanel.CREAM, OrnatePanel.CREAM, Color("4a3820"), Color("4a3820"), Color("4a3820"),
+]
+const STATE_BORDER_COLOURS: Array[Color] = [
+	Color("8fae7a"), Color("9dc0e6"), OrnatePanel.GOLD, Color("8c7548"), Color("8c7548"), Color("8c7548"),
 ]
 const STATE_TEXTS: Array[StringName] = [
 	&"TECHSCREEN_STATE_RESEARCHED", &"TECHSCREEN_STATE_RESEARCHING", &"TECHSCREEN_STATE_AVAILABLE",
@@ -34,14 +39,17 @@ const STATE_TEXTS: Array[StringName] = [
 
 # Colour codes used in the text the simulation makes, anything else goes back to the normal colour
 const TEXT_COLOUR_CODES: Dictionary = {
-	"Y": "#e3b862", "G": "#7fd08f", "R": "#f08a7c", "B": "#8fbdf0",
+	"Y": "#7d4c08", "G": "#1f6529", "R": "#9c1c14", "B": "#1f4a86",
 }
 
 const MARGIN: float = 8.0
-const MAX_WIDTH: float = 1500.0
+const MAX_WIDTH: float = 1400.0
 const MAX_HEIGHT: float = 900.0
 const DEFAULT_TOP: float = 110.0
-const DETAIL_WIDTH: float = 330.0
+const DETAIL_WIDTH: float = 320.0
+# The country's flag covers this much of the top left corner
+const FLAG_WIDTH: float = 112.0
+const TECHNOLOGY_MIN_SIZE := Vector2(110, 40)
 
 var _active: bool = false
 var _folder_index: int = 0
@@ -53,7 +61,7 @@ var _info: Dictionary
 # Technology identifier - { name: String, year: int, folder: int, previous: String }
 var _technologies: Dictionary
 
-var _window: PanelContainer
+var _window: OrnatePanel
 var _school_label: Label
 var _points_label: Label
 var _current_button: Button
@@ -62,7 +70,7 @@ var _current_label: Label
 var _folder_box: HBoxContainer
 var _folder_buttons: Array[Button]
 var _area_box: HBoxContainer
-# Technology identifier - Button, only for the folder which is shown
+# Technology identifier - { button: Button, name: Label, year: Label }, only for the folder which is shown
 var _technology_buttons: Dictionary
 var _detail_title_label: Label
 var _detail_state_label: Label
@@ -104,14 +112,18 @@ func _on_update_active_nation_management_screen(active_screen: NationManagement.
 
 
 func _create_window() -> void:
-	_window = PanelContainer.new()
+	_window = OrnatePanel.new(OrnatePanel.Style.WINDOW, 14)
 	_window.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_window.mouse_filter = Control.MOUSE_FILTER_STOP
-	_window.add_theme_stylebox_override(&"panel", _make_box(BACKGROUND_COLOUR, ACCENT_COLOUR.darkened(0.35), 10, 2))
+	var theme_with_font := Theme.new()
+	theme_with_font.default_font = _get_font(500)
+	_window.theme = theme_with_font
 	add_child(_window)
+	# Controls grow by themselves when their contents need it, but never shrink back
+	_window.minimum_size_changed.connect(_update_layout, CONNECT_DEFERRED)
 
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override(&"separation", 8)
+	rows.add_theme_constant_override(&"separation", 6)
 	_window.add_child(rows)
 
 	rows.add_child(_create_header())
@@ -122,7 +134,7 @@ func _create_window() -> void:
 
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columns.add_theme_constant_override(&"separation", 8)
+	columns.add_theme_constant_override(&"separation", 6)
 	rows.add_child(columns)
 
 	var tree_scroll := ScrollContainer.new()
@@ -137,7 +149,7 @@ func _create_window() -> void:
 
 	var side := VBoxContainer.new()
 	side.custom_minimum_size.x = DETAIL_WIDTH
-	side.add_theme_constant_override(&"separation", 8)
+	side.add_theme_constant_override(&"separation", 6)
 	columns.add_child(side)
 	side.add_child(_create_detail_panel())
 	side.add_child(_create_invention_panel())
@@ -147,30 +159,54 @@ func _create_header() -> Control:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override(&"separation", 16)
 
-	var titles := VBoxContainer.new()
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.add_theme_constant_override(&"separation", 0)
-	header.add_child(titles)
-	var title_label: Label = _create_label(20, ACCENT_COLOUR)
+	# Equally wide sides keep the title in the middle
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	left.add_theme_constant_override(&"separation", -2)
+	var left_margin := MarginContainer.new()
+	left_margin.add_theme_constant_override(&"margin_left", int(FLAG_WIDTH))
+	left_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_margin.add_child(left)
+	header.add_child(left_margin)
+	_school_label = _create_label(15, OrnatePanel.CREAM)
+	_school_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	_school_label.clip_text = true
+	_school_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	left.add_child(_school_label)
+	_points_label = _create_label(14, FAINT_CREAM)
+	_points_label.clip_text = true
+	_points_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	left.add_child(_points_label)
+
+	var plaque := OrnatePanel.new(OrnatePanel.Style.PLAQUE, 6)
+	plaque.custom_minimum_size = Vector2(210, 42)
+	header.add_child(plaque)
+	var title_label: Label = _create_label(25, OrnatePanel.GOLD_LIGHT)
 	title_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
 	title_label.text = "TECHSCREEN_TITLE"
-	titles.add_child(title_label)
-	_school_label = _create_label(13, FAINT_TEXT_COLOUR)
-	_school_label.mouse_filter = Control.MOUSE_FILTER_STOP
-	titles.add_child(_school_label)
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_override(&"font", _get_font(700))
+	plaque.add_child(title_label)
 
-	_points_label = _create_label(13, TEXT_COLOUR)
-	_points_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_points_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	header.add_child(_points_label)
+	var right := HBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override(&"separation", 8)
+	var right_margin := MarginContainer.new()
+	right_margin.add_theme_constant_override(&"margin_right", 34) # for the ornament in the corner
+	right_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_margin.add_child(right)
+	header.add_child(right_margin)
 
 	# The current research, clicking it shows it in the tree
 	_current_button = Button.new()
-	_current_button.custom_minimum_size = Vector2(DETAIL_WIDTH - 50, 44)
+	_current_button.custom_minimum_size.y = 42
+	_current_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_current_button.focus_mode = Control.FOCUS_NONE
-	_style_button(_current_button, PANEL_COLOUR)
+	_style_button(_current_button, DARK_BUTTON_COLOUR)
 	_current_button.pressed.connect(_show_current_research)
-	header.add_child(_current_button)
+	right.add_child(_current_button)
 	_current_progress_bar = ProgressBar.new()
 	_current_progress_bar.show_percentage = false
 	_current_progress_bar.max_value = 1.0
@@ -182,7 +218,8 @@ func _create_header() -> Control:
 		&"fill", _make_box(STATE_COLOURS[State.RESEARCHING], STATE_COLOURS[State.RESEARCHING], 0, 0)
 	)
 	_current_button.add_child(_current_progress_bar)
-	_current_label = _create_label(12, TEXT_COLOUR)
+	_current_label = _create_label(14, OrnatePanel.CREAM)
+	_current_label.add_theme_constant_override(&"line_spacing", -4)
 	_current_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_current_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_current_label.clip_text = true
@@ -192,17 +229,17 @@ func _create_header() -> Control:
 	var close_button := Button.new()
 	close_button.text = "X"
 	close_button.custom_minimum_size = Vector2(32, 32)
-	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_button.focus_mode = Control.FOCUS_NONE
-	_style_button(close_button, PANEL_COLOUR)
+	_style_button(close_button, BUTTON_COLOUR)
 	close_button.pressed.connect(Events.NationManagementScreens.close_nation_management_screen.bind(_screen))
-	header.add_child(close_button)
+	right.add_child(close_button)
 
 	return header
 
 
 func _create_detail_panel() -> Control:
-	var panel: PanelContainer = _create_panel()
+	var panel := OrnatePanel.new(OrnatePanel.Style.PARCHMENT, 11)
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.size_flags_stretch_ratio = 1.6
 
@@ -210,11 +247,15 @@ func _create_detail_panel() -> Control:
 	rows.add_theme_constant_override(&"separation", 4)
 	panel.add_child(rows)
 
-	_detail_title_label = _create_label(17, ACCENT_COLOUR)
+	_detail_title_label = _create_label(20, OrnatePanel.INK)
+	_detail_title_label.add_theme_font_override(&"font", _get_font(700))
 	_detail_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Wrapped text without a width asks for one letter a line, which made the window far taller than the screen
+	_detail_title_label.custom_minimum_size.x = DETAIL_WIDTH - 40
 	rows.add_child(_detail_title_label)
-	_detail_state_label = _create_label(12, FAINT_TEXT_COLOUR)
+	_detail_state_label = _create_label(14, OrnatePanel.FAINT_INK)
 	_detail_state_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_state_label.custom_minimum_size.x = DETAIL_WIDTH - 40
 	rows.add_child(_detail_state_label)
 
 	_detail_text = _create_text()
@@ -224,14 +265,15 @@ func _create_detail_panel() -> Control:
 	_research_button.custom_minimum_size.y = 34
 	_research_button.focus_mode = Control.FOCUS_NONE
 	_research_button.clip_text = true
-	_style_button(_research_button, STATE_COLOURS[State.RESEARCHING])
+	_research_button.add_theme_font_size_override(&"font_size", 16)
+	_style_button(_research_button, BUTTON_COLOUR)
 	_research_button.pressed.connect(_start_selected_research)
 	rows.add_child(_research_button)
 	return panel
 
 
 func _create_invention_panel() -> Control:
-	var panel: PanelContainer = _create_panel()
+	var panel := OrnatePanel.new(OrnatePanel.Style.PARCHMENT, 11)
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	var rows := VBoxContainer.new()
@@ -245,7 +287,7 @@ func _create_invention_panel() -> Control:
 		button.focus_mode = Control.FOCUS_NONE
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.clip_text = true
-		button.add_theme_font_size_override(&"font_size", 13)
+		button.add_theme_font_size_override(&"font_size", 14)
 		button.pressed.connect(_set_invention_tab.bind(tab))
 		tabs.add_child(button)
 		_invention_tab_buttons.push_back(button)
@@ -255,10 +297,11 @@ func _create_invention_panel() -> Control:
 	return panel
 
 
-static func _create_panel() -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override(&"panel", _make_box(PANEL_COLOUR, LINE_COLOUR, 8, 1))
-	return panel
+static func _get_font(weight: int) -> FontVariation:
+	var font := FontVariation.new()
+	font.base_font = FONT
+	font.variation_opentype = { TextServerManager.get_primary_interface().name_to_tag("weight"): weight }
+	return font
 
 
 static func _create_label(font_size: int, colour: Color) -> Label:
@@ -275,8 +318,8 @@ static func _create_text() -> RichTextLabel:
 	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	text.bbcode_enabled = true
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_size_override(&"normal_font_size", 13)
-	text.add_theme_color_override(&"default_color", TEXT_COLOUR)
+	text.add_theme_font_size_override(&"normal_font_size", 14)
+	text.add_theme_color_override(&"default_color", OrnatePanel.INK)
 	return text
 
 
@@ -285,19 +328,19 @@ static func _make_box(colour: Color, border_colour: Color, margin: float, border
 	box.bg_color = colour
 	box.border_color = border_colour
 	box.set_border_width_all(border)
-	box.set_corner_radius_all(4)
+	box.set_corner_radius_all(2)
 	box.set_content_margin_all(margin)
 	return box
 
 
-static func _style_button(button: Button, colour: Color, border_colour: Color = LINE_COLOUR, border: int = 1) -> void:
+static func _style_button(button: Button, colour: Color, border_colour: Color = OrnatePanel.GOLD, border: int = 1) -> void:
 	button.add_theme_stylebox_override(&"normal", _make_box(colour, border_colour, 6, border))
 	button.add_theme_stylebox_override(&"hover", _make_box(colour.lightened(0.12), border_colour, 6, border))
 	button.add_theme_stylebox_override(&"pressed", _make_box(colour.darkened(0.15), border_colour, 6, border))
-	button.add_theme_stylebox_override(&"disabled", _make_box(BACKGROUND_COLOUR, border_colour, 6, border))
+	button.add_theme_stylebox_override(&"disabled", _make_box(DARK_BUTTON_COLOUR, OrnatePanel.GOLD_DARK, 6, border))
 	for colour_name: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
-		button.add_theme_color_override(colour_name, TEXT_COLOUR)
-	button.add_theme_color_override(&"font_disabled_color", FAINT_TEXT_COLOUR)
+		button.add_theme_color_override(colour_name, OrnatePanel.CREAM)
+	button.add_theme_color_override(&"font_disabled_color", FAINT_CREAM)
 
 
 # Fills the space below the top bar, where the other screens are too
@@ -359,11 +402,12 @@ func _load_tree() -> void:
 	_folder_buttons.clear()
 	for folder_index: int in _tree.size():
 		var button := Button.new()
-		button.custom_minimum_size.y = 40
+		button.custom_minimum_size.y = 34
+		button.add_theme_font_size_override(&"font_size", 17)
 		button.focus_mode = Control.FOCUS_NONE
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.clip_text = true
-		button.icon = TechnologyIcons.create_folder_icon(_tree[folder_index][&"identifier"], 26)
+		button.icon = TechnologyIcons.create_folder_icon(_tree[folder_index][&"identifier"], 22)
 		button.pressed.connect(_set_folder.bind(folder_index))
 		_folder_box.add_child(button)
 		_folder_buttons.push_back(button)
@@ -386,14 +430,15 @@ func _create_technology_buttons() -> void:
 		return
 
 	for area: Dictionary in _tree[_folder_index][&"areas"]:
-		var panel: PanelContainer = _create_panel()
+		var panel := OrnatePanel.new(OrnatePanel.Style.PARCHMENT, 11)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_area_box.add_child(panel)
 		var column := VBoxContainer.new()
-		column.add_theme_constant_override(&"separation", 2)
+		column.add_theme_constant_override(&"separation", 0)
 		panel.add_child(column)
 
-		var title_label: Label = _create_label(14, ACCENT_COLOUR)
+		var title_label: Label = _create_label(16, OrnatePanel.INK)
+		title_label.add_theme_font_override(&"font", _get_font(700))
 		title_label.text = area[&"name"]
 		title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title_label.clip_text = true
@@ -402,8 +447,8 @@ func _create_technology_buttons() -> void:
 		for technology: Dictionary in area[&"technologies"]:
 			if column.get_child_count() > 1:
 				var connection := ColorRect.new()
-				connection.color = LINE_COLOUR
-				connection.custom_minimum_size = Vector2(2, 6)
+				connection.color = OrnatePanel.GOLD_DARK
+				connection.custom_minimum_size = Vector2(2, 5)
 				connection.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 				connection.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				column.add_child(connection)
@@ -412,14 +457,31 @@ func _create_technology_buttons() -> void:
 
 func _create_technology_button(technology: Dictionary) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(110, 52)
+	button.custom_minimum_size = TECHNOLOGY_MIN_SIZE
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.add_theme_font_size_override(&"font_size", 12)
-	button.text = "%s\n%d" % [technology[&"name"], technology[&"year"]]
 	button.gui_input.connect(_on_technology_gui_input.bind(technology[&"identifier"]))
-	_technology_buttons[technology[&"identifier"]] = button
+
+	# A button with wrapped text of its own asks for far too much height, so the text is in labels which only fill it
+	var rows := VBoxContainer.new()
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.add_theme_constant_override(&"separation", -3)
+	rows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	button.add_child(rows)
+	var name_label: Label = _create_label(15, OrnatePanel.CREAM)
+	name_label.text = technology[&"name"]
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.max_lines_visible = 2
+	name_label.add_theme_constant_override(&"line_spacing", -5)
+	rows.add_child(name_label)
+	var year_label: Label = _create_label(13, OrnatePanel.CREAM)
+	year_label.text = str(technology[&"year"])
+	year_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rows.add_child(year_label)
+
+	_technology_buttons[technology[&"identifier"]] = { &"button": button, &"name": name_label, &"year": year_label }
 	return button
 
 
@@ -428,7 +490,7 @@ func _update_header() -> void:
 	_school_label.tooltip_text = _remove_colour_codes(_info.get(&"school_effects", ""))
 	_points_label.text = tr(&"TECHSCREEN_POINTS").format(
 		{ "daily": "%.2f" % _info[&"daily_points"], "stored": "%.0f" % _info[&"stored_points"] }
-	).replace("\\n", "\n")
+	)
 
 	var current: String = _info.get(&"current", "")
 	_current_button.disabled = current.is_empty()
@@ -468,21 +530,22 @@ func _update_folder_buttons() -> void:
 
 func _update_technology_buttons() -> void:
 	for technology: String in _technology_buttons:
-		var button: Button = _technology_buttons[technology]
+		var button: Button = _technology_buttons[technology][&"button"]
 		var state: State = _get_state(technology)
 		var is_selected: bool = technology == _selected_technology
-		var border_colour: Color = LINE_COLOUR
-		if is_selected:
-			border_colour = Color.WHITE
-		elif state == State.AVAILABLE:
-			border_colour = ACCENT_COLOUR
 		# Creating style boxes every day would be a waste
 		var look: Array = [state, is_selected]
 		if button.get_meta(&"look", []) != look:
 			button.set_meta(&"look", look)
-			_style_button(button, STATE_COLOURS[state], border_colour, 2 if is_selected else 1)
-			if state >= State.TOO_EARLY:
-				button.add_theme_color_override(&"font_color", FAINT_TEXT_COLOUR)
+			_style_button(
+				button, STATE_COLOURS[state], OrnatePanel.GOLD_LIGHT if is_selected else STATE_BORDER_COLOURS[state],
+				3 if is_selected else 1
+			)
+			for label_name: StringName in [&"name", &"year"]:
+				var colour: Color = STATE_TEXT_COLOURS[state]
+				_technology_buttons[technology][label_name].add_theme_color_override(
+					&"font_color", colour if label_name == &"name" else Color(colour, 0.8)
+				)
 			button.tooltip_text = _get_state_text(technology)
 
 
@@ -551,10 +614,10 @@ func _make_effect_lines(source: Dictionary) -> PackedStringArray:
 func _make_invention_text(invention: Dictionary) -> String:
 	var status: String
 	if invention[&"is_discovered"]:
-		status = "[color=#7fd08f]%s[/color]" % _escape(tr(&"TECHSCREEN_DISCOVERED"))
+		status = "[color=#1f6529]%s[/color]" % _escape(tr(&"TECHSCREEN_DISCOVERED"))
 	else:
 		status = "[color=%s]%s[/color]" % [
-			"#e3b862" if invention[&"is_possible"] else "#9eabb0",
+			"#7d4c08" if invention[&"is_possible"] else "#6b5638",
 			_escape(tr(&"TECHSCREEN_CHANCE").format({ "chance": String.num(invention[&"chance"], 1) })),
 		]
 	return "%s  %s%s" % [_escape(invention[&"name"]), status, _make_indented(_make_effect_lines(invention))]
@@ -565,7 +628,7 @@ static func _make_indented(lines: PackedStringArray) -> String:
 
 
 static func _make_heading(text: String) -> String:
-	return "[color=#e3b862]%s[/color]" % _escape(text)
+	return "[color=#7d4c08]%s[/color]" % _escape(text)
 
 
 func _update_inventions() -> void:
@@ -586,7 +649,7 @@ func _update_inventions() -> void:
 			if is_possible_tab else str(invention[&"date"])
 		)
 		var effects: String = invention[&"effects"]
-		lines.push_back("%s  [color=#e3b862]%s[/color]%s" % [
+		lines.push_back("%s  [color=#7d4c08]%s[/color]%s" % [
 			_escape(invention[&"name"]), _escape(detail),
 			"[indent]%s[/indent]" % _convert_colour_codes(effects) if not effects.is_empty() else "",
 		])
@@ -601,8 +664,8 @@ static func _style_tab(button: Button, is_selected: bool) -> void:
 	if button.get_meta(&"is_selected", not is_selected) != is_selected:
 		button.set_meta(&"is_selected", is_selected)
 		_style_button(
-			button, STATE_COLOURS[State.AVAILABLE] if is_selected else BACKGROUND_COLOUR,
-			ACCENT_COLOUR if is_selected else LINE_COLOUR
+			button, BUTTON_COLOUR.lightened(0.1) if is_selected else DARK_BUTTON_COLOUR,
+			OrnatePanel.GOLD_LIGHT if is_selected else OrnatePanel.GOLD_DARK
 		)
 
 
