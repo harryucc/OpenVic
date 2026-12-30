@@ -9,13 +9,18 @@ signal back_button_pressed
 signal save_game_selected(save: SaveResource)
 signal start_date_selected(index: int)
 
-@export var lobby_panel_button: PackedScene
+const _political_mapmode: String = "mapmode_political"
+const _button_text_size: int = 16
+
 @export var save_scene: PackedScene
 @export_group("Nodes")
 @export var game_select_start_date: BoxContainer
 @export var game_select_save_tab: TabBar
 @export var game_select_save_list: BoxContainer
-@export var start_button: BaseButton
+@export var country_picker: CountryPicker
+@export var country_summary: CountrySummary
+@export var back_button: Button
+@export var start_button: Button
 @export var session_tag_line_edit: LineEdit
 @export var session_tag_dialog: ConfirmationDialog
 @export var delete_dialog: ConfirmationDialog
@@ -24,11 +29,61 @@ signal start_date_selected(index: int)
 var _id_to_tag: Array[StringName] = []
 var _requested_node_to_delete: Control
 var _start_date_index: int = -1
+var _start_date_buttons: Array[Button]
+
+# Whether the chosen start date is loaded, so that a country can be chosen
+var _is_game_set_up: bool = false
+var _is_starting_game: bool = false
+# Country identifier - Dictionary from MenuSingleton.get_diplomacy_menu_country_list
+var _countries: Dictionary[String, Dictionary]
+var _country_names: Dictionary[String, String]
+# Kept when another start date is chosen
+var _chosen_country: String
+
+# The name of the country below the mouse
+var _hover_panel: OrnatePanel
+var _hover_label: Label
 
 
 func _ready() -> void:
-	# TODO: Needs to be able to set the map to the political mapmode
-	pass
+	for button: Button in [back_button, start_button]:
+		OrnatePanel.style_button(button)
+		button.add_theme_font_size_override(&"font_size", _button_text_size)
+	OrnatePanel.style_line_edit(session_tag_line_edit)
+	_create_hover_panel()
+	country_picker.country_picked.connect(_choose_country.bind(true))
+
+	# The map is always there behind the menus, but shouldn't react to the mouse until it can be seen
+	if is_visible_in_tree():
+		_on_visibility_changed.call_deferred()
+	else:
+		map_view.disable_processing()
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_PREDELETE:
+			_end_unstarted_game()
+
+
+func _process(_delta: float) -> void:
+	# The map doesn't notice when the mouse leaves it for one of the panels
+	if _hover_panel.visible and get_viewport().gui_get_hovered_control() != null:
+		_hide_hovered_country()
+
+
+func _create_hover_panel() -> void:
+	_hover_panel = OrnatePanel.new(OrnatePanel.Style.PARCHMENT, 7)
+	OrnatePanel.apply_theme(_hover_panel)
+	_hover_panel.top_level = true
+	_hover_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hover_panel.hide()
+	_hover_label = Label.new()
+	_hover_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_hover_label.add_theme_color_override(&"font_color", OrnatePanel.INK)
+	_hover_label.add_theme_font_size_override(&"font_size", _button_text_size)
+	_hover_panel.add_child(_hover_label)
+	add_child(_hover_panel)
 
 
 func filter_for_tag(tag: StringName) -> void:
@@ -47,11 +102,94 @@ func _build_date_list() -> void:
 	const bookmark_info_date_key: StringName = &"bookmark_date"
 
 	for bookmark_dict: Dictionary in GameSingleton.get_bookmark_info():
-		var start_date := lobby_panel_button.instantiate()
-		start_date.set_name_text(bookmark_dict.get(bookmark_info_name_key, "MISSING BOOKMARK NAME"))
-		start_date.set_date_text(bookmark_dict.get(bookmark_info_date_key, "MISSING BOOKMARK DATE"))
-		start_date.pressed.connect(_on_start_date_panel_button_pressed.bind(start_date))
+		var start_date := Button.new()
+		start_date.text = "%s\n%s" % [
+			tr(bookmark_dict.get(bookmark_info_name_key, "MISSING BOOKMARK NAME")),
+			bookmark_dict.get(bookmark_info_date_key, "MISSING BOOKMARK DATE"),
+		]
+		start_date.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		start_date.focus_mode = Control.FOCUS_NONE
+		start_date.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		start_date.add_theme_font_size_override(&"font_size", _button_text_size)
+		OrnatePanel.style_button(start_date)
+		OrnatePanel.style_open_tab(start_date)
+		start_date.pressed.connect(_select_start_date.bind(_start_date_buttons.size()))
+		_start_date_buttons.push_back(start_date)
 		game_select_start_date.add_child(start_date)
+
+
+# Loads the world as it was on that date, so that the map shows its countries
+func _select_start_date(index: int) -> void:
+	_start_date_index = index
+	for button_index: int in _start_date_buttons.size():
+		# The chosen one can't be clicked again, and is drawn as if it's lit
+		_start_date_buttons[button_index].disabled = button_index == index
+	start_date_selected.emit(index)
+
+	_is_game_set_up = false
+	start_button.disabled = true
+	_hide_hovered_country()
+	country_picker.clear()
+	country_summary.show_message(tr("LOBBY_LOADING"))
+	# Loading takes a moment during which nothing is drawn, so show the message first
+	for frame: int in 2:
+		await get_tree().process_frame
+	if not is_visible_in_tree() or index != _start_date_index:
+		return
+
+	if GameSingleton.setup_game(index) != OK:
+		push_error("Failed to setup game")
+	_is_game_set_up = GameSingleton.is_bookmark_loaded()
+	if not _is_game_set_up:
+		country_summary.show_message(tr("LOBBY_LOADING_FAILED"))
+		return
+
+	_update_countries()
+
+
+func _update_countries() -> void:
+	_countries.clear()
+	_country_names.clear()
+	var countries: Array[Dictionary] = MenuSingleton.get_diplomacy_menu_country_list()
+	for country: Dictionary in countries:
+		_countries[country[&"identifier"]] = country
+		_country_names[country[&"identifier"]] = country[&"name"]
+	country_picker.set_countries(countries)
+
+	if not _countries.has(_chosen_country):
+		_chosen_country = PlayerSingleton.get_player_country_identifier()
+	_choose_country(_chosen_country, true)
+
+
+func _choose_country(identifier: String, move_map: bool) -> void:
+	if not _is_game_set_up or not _countries.has(identifier):
+		return
+	_chosen_country = identifier
+	PlayerSingleton.set_player_country_by_identifier(identifier)
+	country_picker.select_country(identifier)
+	country_summary.show_country(_countries[identifier], _country_names)
+	start_button.disabled = false
+	if move_map:
+		var capital_position: Vector2 = PlayerSingleton.get_player_country_capital_position()
+		# Zero if the country has no capital
+		if capital_position != Vector2.ZERO:
+			map_view.look_at_map_position(capital_position)
+
+
+# When leaving the menu without starting
+func _end_unstarted_game() -> void:
+	if _is_game_set_up and not _is_starting_game:
+		_is_game_set_up = false
+		if GameSingleton.end_game_session() != OK:
+			push_error("Failed to end game session")
+
+
+func _set_political_mapmode() -> void:
+	for index: int in GameSingleton.get_mapmode_count():
+		if GameSingleton.get_mapmode_identifier(index) == _political_mapmode:
+			GameSingleton.set_mapmode(index)
+			return
+	push_warning("There is no political map mode")
 
 
 # Requirements
@@ -67,6 +205,7 @@ func _build_save_list() -> void:
 		if not _id_to_tag.has(save.session_tag):
 			_id_to_tag.append(save.session_tag)
 			game_select_save_tab.add_tab(save.session_tag)
+	game_select_save_tab.visible = game_select_save_list.get_child_count() > 0
 
 
 func _create_save_node(resource: SaveResource) -> Control:
@@ -82,6 +221,7 @@ func _queue_clear_lists() -> void:
 	full_list.append_array(game_select_save_list.get_children())
 	for child: Node in full_list:
 		child.queue_free()
+	_start_date_buttons.clear()
 	game_select_save_tab.clear_tabs()
 	_id_to_tag.clear()
 
@@ -103,6 +243,8 @@ func _on_back_button_pressed() -> void:
 
 
 func _on_start_button_pressed() -> void:
+	if not _is_game_set_up:
+		return
 	print("Starting new game.")
 	if SaveManager.current_session_tag == "":
 		# TODO: Get country tag as well
@@ -146,13 +288,12 @@ func _on_session_tag_edit_text_submitted(new_text: String) -> void:
 
 
 func _on_session_tag_dialog_confirmed() -> void:
-	if _start_date_index < 0:
-		push_error("Cannot setup game, no start date selected!")
+	# Game has to be setup (bookmark loaded) before opening the GameSession scene
+	if not _is_game_set_up:
+		push_error("Cannot start game, no start date loaded!")
 		return
 
-	# Game has to be setup (bookmark loaded) before opening the GameSession scene
-	if GameSingleton.setup_game(_start_date_index) != OK:
-		push_error("Failed to setup game")
+	_is_starting_game = true
 	get_tree().change_scene_to_file("res://src/Systems/Session/GameSession.tscn")
 
 
@@ -161,15 +302,6 @@ func _on_save_node_delete_requested(node: Control) -> void:
 	delete_dialog.dialog_text = tr("Are you sure you want to delete {file_name}?").format({ "file_name": _requested_node_to_delete.resource.save_name })
 	delete_dialog.title = tr("Delete {file_name}").format({ "file_name": _requested_node_to_delete.resource.save_name })
 	delete_dialog.popup_centered()
-
-
-func _on_start_date_panel_button_pressed(node: Control) -> void:
-	if node is LobbyPanelButton and node.get_index(true) == _start_date_index:
-		_on_start_button_pressed()
-		return
-	_start_date_index = node.get_index(true)
-	start_button.disabled = false
-	start_date_selected.emit(_start_date_index)
 
 
 func _on_save_node_pressed(node: Control) -> void:
@@ -182,7 +314,7 @@ func _on_save_node_pressed(node: Control) -> void:
 		session_tag_line_edit.text = SaveManager.current_save.session_tag
 	else:
 		session_tag_line_edit.text = ""
-	start_button.disabled = false
+	start_button.disabled = not _is_game_set_up
 	save_game_selected.emit(SaveManager.current_save)
 
 
@@ -199,20 +331,45 @@ func _on_delete_dialog_confirmed() -> void:
 
 
 func _on_visibility_changed() -> void:
-	if visible:
+	# Also happens when the menu enters the scene, before its parts are set up
+	if not is_node_ready():
+		return
+	if is_visible_in_tree():
 		_build_date_list()
 		_build_save_list()
-	else:
+		_set_political_mapmode()
+		map_view.enable_processing()
+		if not _start_date_buttons.is_empty():
+			_select_start_date(0)
+	elif not visible:
+		_hide_hovered_country()
+		map_view.disable_processing()
 		_queue_clear_lists()
+		country_picker.clear()
+		_start_date_index = -1
+		_end_unstarted_game()
 
 
-func _on_map_view_ready() -> void:
-	# TODO: Start at the bookmark's start position (used when loading a bookmark in the lobby)
-	# GameSingleton.get_bookmark_start_position()
-	pass
+func _on_map_view_province_hovered(province_number: int) -> void:
+	var country: String = GameSingleton.get_province_owner_identifier(province_number) if _is_game_set_up else ""
+	# The map can also move under the mouse while it's over one of the panels
+	if not _countries.has(country) or get_viewport().gui_get_hovered_control() != null:
+		_hide_hovered_country()
+		return
+	map_view.set_hovered_province_number(province_number)
+	_hover_label.text = _country_names[country]
+	_hover_panel.show()
+	# Panels grow by themselves, but never shrink back
+	_hover_panel.size = _hover_panel.get_combined_minimum_size()
+	_hover_panel.position = map_view.get_mouse_position() + Vector2(18, 14)
+
+
+func _hide_hovered_country() -> void:
+	map_view.unset_hovered_province()
+	_hover_panel.hide()
 
 
 func _on_map_view_province_clicked(province_number: int) -> void:
-	# TODO: need to be able to call something like
-	# PlayerSingleton.set_player_country_by_province_number(province_number) here
-	pass
+	# Otherwise the arrow keys would still be used by the search box
+	get_viewport().gui_release_focus()
+	_choose_country(GameSingleton.get_province_owner_identifier(province_number), false)
