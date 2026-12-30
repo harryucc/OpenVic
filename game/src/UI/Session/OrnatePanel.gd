@@ -27,6 +27,11 @@ const FONT: FontFile = preload("res://assets/fonts/EBGaramond.ttf")
 const NORMAL_WEIGHT: int = 500
 const BOLD_WEIGHT: int = 700
 
+# Colour codes used in the text the simulation makes, anything else goes back to the normal colour
+const TEXT_COLOUR_CODES: Dictionary = {
+	"Y": "#7d4c08", "G": "#1f6529", "R": "#9c1c14", "B": "#1f4a86",
+}
+
 const _TEXTURE_SCALE: float = 3.0
 const _CORNER_SIZE: float = 46.0
 const _SMALL_CORNER_SIZE: float = 16.0
@@ -244,3 +249,22 @@ static func _get_icon(icon_name: StringName, icon_size: Vector2, paths: String) 
 	if icon:
 		icon.set_size_override(Vector2i(icon_size))
 	return icon
+
+
+## Keeps brackets in a text from being read as BBCode.
+static func escape(text: String) -> String:
+	return text.replace("[", "[lb]")
+
+
+## Turns the colour codes in the simulation's texts, such as "§G+5%§!", into the ones RichTextLabel uses
+static func convert_colour_codes(text: String) -> String:
+	var parts: PackedStringArray = text.split(GUILabel.get_colour_marker())
+	var result: String = escape(parts[0])
+	for index: int in range(1, parts.size()):
+		var part: String = parts[index]
+		var colour: String = TEXT_COLOUR_CODES.get(part.left(1), "")
+		if colour.is_empty():
+			result += escape(part.substr(1))
+		else:
+			result += "[color=%s]%s[/color]" % [colour, escape(part.substr(1))]
+	return result

@@ -97,6 +97,9 @@ var _war_button: Button
 
 
 func _ready() -> void:
+	# The province window calls show_country through this group
+	add_to_group(&"diplomacy_menu")
+
 	GameSingleton.gamestate_updated.connect(_update_info)
 
 	Events.NationManagementScreens.update_active_nation_management_screen.connect(_on_update_active_nation_management_screen)
@@ -408,6 +411,13 @@ func _set_tab(tab: Tab) -> void:
 func _set_filter(filter: String) -> void:
 	_filter = filter
 	_update_country_tree()
+
+
+## Selects a country in the list. Call this after opening the screen.
+func show_country(country: String) -> void:
+	_filter = FILTER_ALL
+	_selected_country = country
+	_update_info()
 
 
 func _select_country(country: String) -> void:

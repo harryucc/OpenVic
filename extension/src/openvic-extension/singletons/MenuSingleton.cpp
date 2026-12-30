@@ -260,6 +260,7 @@ void MenuSingleton::_bind_methods() {
 
 	/* PROVINCE OVERVIEW PANEL */
 	OV_BIND_METHOD(MenuSingleton::get_province_info_from_number, { "province_number" });
+	OV_BIND_METHOD(MenuSingleton::get_province_window_info, { "province_number" });
 	OV_BIND_METHOD(MenuSingleton::get_province_building_count);
 	OV_BIND_METHOD(MenuSingleton::get_province_building_identifier, { "building_index" });
 	OV_BIND_METHOD(MenuSingleton::get_slave_pop_icon_index);
