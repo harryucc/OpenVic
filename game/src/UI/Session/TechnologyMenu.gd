@@ -32,13 +32,10 @@ const STATE_TEXTS: Array[StringName] = [
 ]
 
 const MARGIN: float = 8.0
-const MAX_WIDTH: float = 1400.0
-const MAX_HEIGHT: float = 900.0
-const DEFAULT_TOP: float = 110.0
-const DETAIL_WIDTH: float = 320.0
-# The country's flag covers this much of the top left corner
-const FLAG_WIDTH: float = 112.0
-const TECHNOLOGY_MIN_SIZE := Vector2(110, 40)
+const MAX_WIDTH: float = 1090.0
+const MAX_HEIGHT: float = 556.0
+const DETAIL_WIDTH: float = 262.0
+const TECHNOLOGY_MIN_SIZE := Vector2(100, 40)
 
 var _active: bool = false
 var _folder_index: int = 0
@@ -152,7 +149,7 @@ func _create_header() -> Control:
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	left.add_theme_constant_override(&"separation", -2)
 	var left_margin := MarginContainer.new()
-	left_margin.add_theme_constant_override(&"margin_left", int(FLAG_WIDTH))
+	left_margin.add_theme_constant_override(&"margin_left", 40) # for the ornament in the corner
 	left_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_margin.add_child(left)
 	header.add_child(left_margin)
@@ -274,7 +271,9 @@ func _create_invention_panel() -> Control:
 		button.focus_mode = Control.FOCUS_NONE
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.clip_text = true
-		button.add_theme_font_size_override(&"font_size", 14)
+		# The first has the longer text
+		button.size_flags_stretch_ratio = 1.5 if tab == InventionTab.POSSIBLE else 1.0
+		button.add_theme_font_size_override(&"font_size", 13)
 		button.pressed.connect(_set_invention_tab.bind(tab))
 		tabs.add_child(button)
 		_invention_tab_buttons.push_back(button)
@@ -303,16 +302,11 @@ static func _create_text() -> RichTextLabel:
 	return text
 
 
-# Fills the space below the top bar, where the other screens are too
+# Below the top bar and the flag, at the left like the other screens
 func _update_layout() -> void:
 	if not _window:
 		return
-	var top: float = DEFAULT_TOP
-	var other_window: Control = get_node_or_null(^"../DiplomacyMenu/country_diplomacy/main_bg") as Control
-	if other_window:
-		var other_top: float = other_window.global_position.y - global_position.y
-		if other_top > 40.0 and other_top < 200.0:
-			top = other_top
+	var top: float = ScreenLayout.get_top(self)
 	_window.position = Vector2(MARGIN, top)
 	_window.size = Vector2(
 		minf(size.x - 2 * MARGIN, MAX_WIDTH), minf(size.y - top - MARGIN, MAX_HEIGHT)
@@ -429,14 +423,14 @@ func _create_technology_button(technology: Dictionary) -> Button:
 	rows.add_theme_constant_override(&"separation", -3)
 	rows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	button.add_child(rows)
-	var name_label: Label = _create_label(15, OrnatePanel.CREAM)
+	var name_label: Label = _create_label(14, OrnatePanel.CREAM)
 	name_label.text = technology[&"name"]
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.max_lines_visible = 2
 	name_label.add_theme_constant_override(&"line_spacing", -5)
 	rows.add_child(name_label)
-	var year_label: Label = _create_label(13, OrnatePanel.CREAM)
+	var year_label: Label = _create_label(12, OrnatePanel.CREAM)
 	year_label.text = str(technology[&"year"])
 	year_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(year_label)
