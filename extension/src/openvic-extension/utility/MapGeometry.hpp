@@ -16,6 +16,9 @@ namespace OpenVic::MapGeometry {
 	inline constexpr int32_t MAX_COAST_DISTANCE = 8;
 	std::vector<float> calculate_coast_distances(std::span<const uint8_t> is_water, int32_t width, int32_t height);
 
+	/* Turns a line drawn with pixels, given by its corners, into a smooth line with the same ends. */
+	std::vector<point_t> smooth_pixel_line(std::span<const point_t> corners);
+
 	/* Where to write a name across an area. */
 	struct name_position_t {
 		std::vector<point_t> curve; /* The line through the middle of the letters, in reading direction. Empty if there's no space. */

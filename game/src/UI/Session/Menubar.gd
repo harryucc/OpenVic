@@ -7,6 +7,9 @@ signal zoom_in_button_pressed
 signal zoom_out_button_pressed
 signal minimap_clicked(pos_clicked: Vector2)
 
+const _terrain_mapmode_index: int = 0
+const _political_mapmode_index: int = 1
+
 var _menu_button: GUIIconButton
 var _mapmode_button_group: ButtonGroup
 # We use this instead of the ButtonGroup's get_buttons() as we can add null
@@ -85,7 +88,7 @@ func _ready() -> void:
 
 	# This will set the mapmode in GameSingleton which in turn updates the buttons so that the right
 	# one is pressed
-	_mapmode_pressed(0)
+	_mapmode_pressed(_political_mapmode_index)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -111,6 +114,9 @@ func _add_mapmode_button() -> void:
 		button.toggle_mode = true
 		button.button_group = _mapmode_button_group
 		button.pressed.connect(_mapmode_pressed.bind(index))
+		if index == _terrain_mapmode_index:
+			# The map no longer shows terrain. The simulation still has this mapmode, as the others are known by their number.
+			button.hide()
 	_mapmode_buttons.push_back(button)
 
 
