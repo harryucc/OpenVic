@@ -210,6 +210,14 @@
 				Set the dataloading roots to those provided in [param path] which should contain full filepaths to the base game's installation and where the search for mods will begin from. Returns [code]FAILED[/code] if there are any problems when setting the dataloading roots, otherwise returns [code]OK[/code].
 			</description>
 		</method>
+		<method name="set_highlighted_provinces">
+			<return type="void" />
+			<param index="0" name="candidates" type="PackedInt32Array" />
+			<param index="1" name="picked" type="PackedInt32Array" />
+			<description>
+				While there are [param candidates], the map only shows these provinces in colour, and the [param picked] ones in gold.
+			</description>
+		</method>
 		<method name="set_mapmode">
 			<return type="int" enum="Error" />
 			<param index="0" name="index" type="int" />

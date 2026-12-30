@@ -102,6 +102,7 @@ void GameSingleton::_bind_methods() {
 	OV_BIND_METHOD(GameSingleton::get_mapmode_localisation_key, { "index" });
 	OV_BIND_METHOD(GameSingleton::get_current_mapmode_index);
 	OV_BIND_METHOD(GameSingleton::set_mapmode, { "index" });
+	OV_BIND_METHOD(GameSingleton::set_highlighted_provinces, { "candidates", "picked" });
 	OV_BIND_METHOD(GameSingleton::is_parchment_mapmode_allowed);
 
 	OV_BIND_METHOD(GameSingleton::update_clock);
@@ -285,6 +286,8 @@ godot::Error GameSingleton::start_game_session() {
 
 godot::Error GameSingleton::end_game_session() {
 	PlayerSingleton::get_singleton()->reset_player_singleton();
+	highlighted_candidates.clear();
+	highlighted_picked.clear();
 	return ERR(game_manager.end_game_session());
 }
 
@@ -387,6 +390,43 @@ Ref<ImageTexture> GameSingleton::get_province_owner_texture() const {
 	return province_owner_texture;
 }
 
+void GameSingleton::set_highlighted_provinces(PackedInt32Array const& candidates, PackedInt32Array const& picked) {
+	highlighted_candidates = candidates;
+	highlighted_picked = picked;
+	_update_colour_image();
+}
+
+/* Replaces the colours of the mapmode on land, where the arrays have one entry per province number. */
+static void highlight_provinces(
+	MapInstance const& map_instance, PackedInt32Array const& candidates, PackedInt32Array const& picked, uint8_t* colours
+) {
+	static constexpr colour_argb_t CANDIDATE_COLOUR { 0x8F, 0xB8, 0x6B, 0xFF };
+	static constexpr colour_argb_t CANDIDATE_STRIPE_COLOUR { 0xB9, 0xD8, 0x9A, 0xFF };
+	static constexpr colour_argb_t PICKED_COLOUR { 0xE3, 0xB2, 0x3C, 0xFF };
+
+	Mapmode::base_stripe_t* const stripes = reinterpret_cast<Mapmode::base_stripe_t*>(colours);
+	const auto fade = [](colour_argb_t colour) -> colour_argb_t {
+		const int32_t grey = (colour.red + colour.green + colour.blue) / 3;
+		const auto mix = [grey](int32_t value) -> uint8_t {
+			return static_cast<uint8_t>((value + grey * 2 + 0xE0 * 3) / 6);
+		};
+		return { mix(colour.red), mix(colour.green), mix(colour.blue), colour.alpha };
+	};
+	for (ProvinceInstance const& province : map_instance.get_province_instances()) {
+		if (province.province_definition.is_water()) {
+			continue;
+		}
+		const int32_t number = province.province_definition.get_province_number();
+		if (picked.has(number)) {
+			stripes[number] = PICKED_COLOUR;
+		} else if (candidates.has(number)) {
+			stripes[number] = { CANDIDATE_COLOUR, CANDIDATE_STRIPE_COLOUR };
+		} else {
+			stripes[number] = { fade(stripes[number].base_colour), fade(stripes[number].stripe_colour) };
+		}
+	}
+}
+
 godot::Error GameSingleton::_update_colour_image() {
 	MapDefinition const& map_definition = get_definition_manager().get_map_definition();
 	ERR_FAIL_COND_V_MSG(
@@ -421,6 +461,11 @@ godot::Error GameSingleton::_update_colour_image() {
 			colour_data_array.ptrw()
 		)) {
 		err = FAILED;
+	}
+	if (instance_manager != nullptr && !highlighted_candidates.is_empty()) {
+		highlight_provinces(
+			instance_manager->get_map_instance(), highlighted_candidates, highlighted_picked, colour_data_array.ptrw()
+		);
 	}
 
 	if (province_colour_image.is_null()) {

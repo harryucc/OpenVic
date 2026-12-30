@@ -30,6 +30,8 @@ const TERMS_KEYS: Dictionary = {
 const WINDOW_SIZE := Vector2(570, 530)
 const MAX_NAMES: int = 8
 
+@export var _state_picker: StatePicker
+
 # Only one of these is set while the window is open
 var _war_id: int = 0
 var _country: String = ""
@@ -65,6 +67,7 @@ func _open(war_id: int, country: String) -> void:
 	_enemy = ""
 	_picked_demand = {}
 	_shown = {}
+	_state_picker.stop()
 	show()
 	_update()
 
@@ -119,36 +122,74 @@ func _show_options(options: Dictionary) -> void:
 	)
 
 
-# A list to pick one from, and a button which does something with it
+# Rows to pick a demand from, and a button which does something with it. The state is picked on the map.
 func _add_demands(demands: Array[Dictionary], target: String, button_key: StringName, action: Callable) -> void:
 	var button: Button = _add_button(null, tr(button_key), action)
 	button.disabled = true
-
 	var group := ButtonGroup.new()
+
+	var land_demands: Array[Dictionary]
 	for demand: Dictionary in demands:
-		var row := CheckBox.new()
-		row.button_group = group
-		row.text = tr(&"WAR_DEMAND_ROW").format({
-			"demand": _describe_demand(demand, target),
-			"infamy": "%.1f" % demand[&"infamy"],
-			"cost": roundi(demand[&"cost"]),
-		})
-		_style_button(row)
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.clip_text = true
-		row.pressed.connect(func() -> void:
-			_picked_demand = demand
-			button.disabled = false
-		)
+		if demand[&"provinces"].is_empty():
+			var row: CheckBox = _add_demand_row(group, _describe_demand_row(demand, target))
+			row.pressed.connect(func() -> void:
+				_picked_demand = demand
+				button.disabled = false
+			)
+			if _is_picked(demand):
+				row.set_pressed_no_signal(true)
+				button.disabled = false
+		else:
+			land_demands.push_back(demand)
+
+	var land_text: String = tr(&"WAR_ACQUIRE_STATE")
+	var is_land_picked: bool = false
+	for demand: Dictionary in land_demands:
 		# The list is made again every time something changed
-		if (
-			demand[&"demand"] == _picked_demand.get(&"demand", -1)
-			and demand[&"province"] == _picked_demand.get(&"province", -1)
-		):
-			row.set_pressed_no_signal(true)
+		if _is_picked(demand):
+			land_text = tr(&"WAR_ACQUIRE_PICKED").format({ "demand": _describe_demand_row(demand, target) })
+			is_land_picked = true
 			button.disabled = false
-		_column.add_child(row)
+	var land_row: CheckBox = _add_demand_row(group, land_text)
+	land_row.set_pressed_no_signal(is_land_picked)
+	land_row.disabled = land_demands.is_empty()
+	# Also when it's clicked again, to pick another one
+	land_row.pressed.connect(_pick_state.bind(land_demands, target))
+	if land_demands.is_empty():
+		_add_text(tr(&"WAR_NOTHING_IN_REACH").format({ "target": target }), NOTE_COLOUR)
 	_column.add_child(button)
+
+
+func _add_demand_row(group: ButtonGroup, text: String) -> CheckBox:
+	var row := CheckBox.new()
+	row.button_group = group
+	row.text = text
+	_style_button(row)
+	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.clip_text = true
+	_column.add_child(row)
+	return row
+
+
+func _is_picked(demand: Dictionary) -> bool:
+	return (
+		demand[&"demand"] == _picked_demand.get(&"demand", -1)
+		and demand[&"province"] == _picked_demand.get(&"province", -1)
+	)
+
+
+# The window makes room for the map until a state is picked
+func _pick_state(demands: Array[Dictionary], target: String) -> void:
+	hide()
+	_state_picker.start(
+		demands, tr(&"WAR_PICK_HINT").format({ "target": target }), _describe_demand_row.bind(target),
+		func(picked: Dictionary) -> void:
+			if not picked.is_empty():
+				_picked_demand = picked
+			_shown = {}
+			show()
+			_update()
+	)
 
 # A war
 
@@ -229,6 +270,14 @@ func _pick_enemy(country: String) -> void:
 	_show_war(_shown)
 
 # Helpers
+
+
+func _describe_demand_row(demand: Dictionary, target: String) -> String:
+	return tr(&"WAR_DEMAND_ROW").format({
+		"demand": _describe_demand(demand, target),
+		"infamy": "%.1f" % demand[&"infamy"],
+		"cost": roundi(demand[&"cost"]),
+	})
 
 
 func _describe_demand(demand: Dictionary, target: String) -> String:

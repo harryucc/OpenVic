@@ -32,6 +32,9 @@ namespace OpenVic {
 		godot::Ref<godot::Texture2DArray> province_shape_texture;
 		godot::Ref<godot::Image> province_colour_image;
 		godot::Ref<godot::ImageTexture> province_colour_texture;
+		/* Province numbers, see set_highlighted_provinces */
+		godot::PackedInt32Array highlighted_candidates;
+		godot::PackedInt32Array highlighted_picked;
 		godot::PackedByteArray province_owner_data; /* The data last sent to province_owner_texture. */
 		godot::Ref<godot::ImageTexture> province_owner_texture;
 		godot::Ref<godot::ImageTexture> coast_distance_texture;
@@ -165,6 +168,10 @@ namespace OpenVic {
 		godot::String get_mapmode_localisation_key(int32_t index) const;
 		int32_t get_current_mapmode_index() const;
 		godot::Error set_mapmode(int32_t index);
+		/* While there are candidates, the map only shows these provinces in colour, and the picked ones in gold. */
+		void set_highlighted_provinces(
+			godot::PackedInt32Array const& candidates, godot::PackedInt32Array const& picked
+		);
 		bool is_parchment_mapmode_allowed() const;
 
 		godot::Error update_clock();
