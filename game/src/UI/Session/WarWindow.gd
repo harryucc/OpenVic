@@ -15,6 +15,8 @@ enum Terms {
 	DEMAND, WHITE_PEACE, CONCEDE,
 }
 
+const DiplomacyActionsPanel = preload("res://src/UI/Session/DiplomacyActionsPanel.gd")
+
 const DEMAND_KEYS: Dictionary = {
 	Demand.STATUS_QUO: &"WAR_DEMAND_STATUS_QUO",
 	Demand.HUMILIATE: &"WAR_DEMAND_HUMILIATE",
@@ -39,6 +41,8 @@ var _country: String = ""
 # The country in the war which the player deals with, and the demand which is picked
 var _enemy: String = ""
 var _picked_demand: Dictionary
+# To look for a reason before declaring war, only while there is no war yet
+var _justify_button: Button
 # What is shown right now, to only make everything new if it changed
 var _shown: Dictionary
 
@@ -83,9 +87,14 @@ func _update() -> void:
 			return
 		# Only what can be seen should count as a change, as clicks get lost when the buttons are made again
 		options[&"infamy"] = snappedf(options[&"infamy"], 0.1)
+		options[&"justifications"] = DiplomacySingleton.get_justifications().filter(
+			func(justification: Dictionary) -> bool:
+				return justification[&"is_own"] and justification[&"target"] == _country
+		)
 		if options != _shown:
 			_shown = options
 			_show_options(options)
+		_update_justify_button()
 		return
 
 	var war: Dictionary = WarSingleton.get_war(_war_id)
@@ -103,6 +112,7 @@ func _update() -> void:
 
 
 func _show_options(options: Dictionary) -> void:
+	_justify_button = null
 	_clear()
 	_title_label.text = tr(&"WAR_DECLARE_TITLE").format({ "country": options[&"name"] })
 	if options[&"obstacle"]:
@@ -121,6 +131,30 @@ func _show_options(options: Dictionary) -> void:
 		close()
 	)
 
+	for justification: Dictionary in options[&"justifications"]:
+		_add_text(describe_justification(justification), GOOD_COLOUR)
+	if options[&"justifications"]:
+		_add_button(_column, tr(&"JUSTIFY_CANCEL"), func() -> void: DiplomacySingleton.cancel_justification(_country))
+	_add_text(tr(&"JUSTIFY_HINT"), NOTE_COLOUR)
+	_justify_button = _add_button(_column, "", func() -> void:
+		DiplomacySingleton.start_justification(_country, _picked_demand[&"demand"], _picked_demand[&"province"])
+	)
+
+
+func _update_justify_button() -> void:
+	if not _justify_button:
+		return
+	_justify_button.disabled = true
+	_justify_button.text = tr(&"JUSTIFY_BUTTON").format({ "days": DiplomacySingleton.get_justification_days() })
+	if _picked_demand:
+		var obstacle: int = DiplomacySingleton.get_justification_obstacle(
+			_country, _picked_demand[&"demand"], _picked_demand[&"province"]
+		)
+		if obstacle == DiplomacyActionsPanel.OBSTACLE_NONE:
+			_justify_button.disabled = false
+		else:
+			_justify_button.text = tr(DiplomacyActionsPanel.OBSTACLE_KEYS[obstacle])
+
 
 # Rows to pick a demand from, and a button which does something with it. The state is picked on the map.
 func _add_demands(demands: Array[Dictionary], target: String, button_key: StringName, action: Callable) -> void:
@@ -135,6 +169,7 @@ func _add_demands(demands: Array[Dictionary], target: String, button_key: String
 			row.pressed.connect(func() -> void:
 				_picked_demand = demand
 				button.disabled = false
+				_update_justify_button()
 			)
 			if _is_picked(demand):
 				row.set_pressed_no_signal(true)
@@ -282,6 +317,17 @@ func _describe_demand_row(demand: Dictionary, target: String) -> String:
 
 func _describe_demand(demand: Dictionary, target: String) -> String:
 	return tr(DEMAND_KEYS[demand[&"demand"]]).format({ "state": demand[&"state"], "target": target })
+
+
+static func describe_justification(justification: Dictionary) -> String:
+	var demand: String = TranslationServer.translate(DEMAND_KEYS[justification[&"demand"]]).format({
+		"state": justification[&"state"], "target": justification[&"target_name"],
+	})
+	var is_ready: bool = justification[&"is_ready"]
+	return TranslationServer.translate(&"JUSTIFY_READY" if is_ready else &"JUSTIFY_IN_PROGRESS").format({
+		"country": justification[&"name"], "demand": demand,
+		"date": justification[&"end_date" if is_ready else &"ready_date"],
+	})
 
 
 static func _format_score(score: float) -> String:

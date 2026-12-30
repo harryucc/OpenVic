@@ -1,6 +1,5 @@
 WAR_DECLARE_TITLE;War against {country}
 WAR_DECLARE;Declare war
-WAR_DECLARE_BUTTON;Declare war...
 WAR_OBSTACLE_NO_SUCH_COUNTRY;You can't declare war on this country.
 WAR_OBSTACLE_ALREADY_AT_WAR;You are already at war with this country.
 WAR_OBSTACLE_ALLIED;You can't attack a country which you are allied with or fight beside.

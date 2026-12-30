@@ -4,11 +4,17 @@ enum Tab {
 	GREAT_POWERS, WARS, WAR_JUSTIFICATIONS, CRISIS,
 }
 
+enum Part {
+	TALK, ACTIONS, DEAL,
+}
+
 enum Column {
 	COUNTRY, PRESTIGE, INDUSTRY, MILITARY, TOTAL, OPINION, RELATION,
 }
 
 const CountryChatPanel = preload("res://src/UI/Session/CountryChatPanel.gd")
+const DiplomacyActionsPanel = preload("res://src/UI/Session/DiplomacyActionsPanel.gd")
+const DiplomacyDealPanel = preload("res://src/UI/Session/DiplomacyDealPanel.gd")
 
 const _screen: NationManagement.Screen = NationManagement.Screen.DIPLOMACY
 
@@ -40,7 +46,8 @@ const INACTIVE_MODULATE := Color(0.78, 0.78, 0.78)
 const SELECTED_COLOUR := Color(0.72, 0.62, 0.45)
 const MAX_FLAGS: int = 7
 const MIN_CHAT_HEIGHT: float = 190.0
-const WAR_BUTTON_HEIGHT: float = 26.0
+const PART_BUTTON_HEIGHT: float = 26.0
+const PART_KEYS: PackedStringArray = ["DIPLOMACY_PART_TALK", "DIPLOMACY_PART_ACTIONS", "DIPLOMACY_PART_DEAL"]
 const BOTTOM_MARGIN: float = 22.0
 
 var _active: bool = false
@@ -93,7 +100,12 @@ var _country_tree: Tree
 var _country_items: Dictionary
 var _is_updating_tree: bool = false
 var _chat_panel: CountryChatPanel
-var _war_button: Button
+var _actions_panel: DiplomacyActionsPanel
+var _deal_panel: DiplomacyDealPanel
+# Only one of the three panels is shown, these pick which
+var _part: Part = Part.TALK
+var _part_row: HBoxContainer
+var _part_buttons: Array[Button]
 
 
 func _ready() -> void:
@@ -119,16 +131,7 @@ func _ready() -> void:
 		_setup_country_details()
 		_create_tab_panel()
 		_create_country_tree()
-		_chat_panel = CountryChatPanel.new()
-		_window.add_child(_chat_panel)
-		_war_button = Button.new()
-		_war_button.text = "WAR_DECLARE_BUTTON"
-		_war_button.focus_mode = Control.FOCUS_NONE
-		_war_button.add_theme_font_size_override(&"font_size", 13)
-		_war_button.pressed.connect(func() -> void:
-			get_tree().call_group(&"war_window", &"open_for_country", _selected_country)
-		)
-		_window.add_child(_war_button)
+		_create_country_parts()
 		resized.connect(_update_layout)
 
 	_update_info()
@@ -163,7 +166,7 @@ func _setup_buttons() -> void:
 				button.pressed.connect(_set_filter.bind(filter))
 		elif button_name == "add_wargoal":
 			button.disabled = true
-			button.set_tooltip_string("DIPLOMACY_MENU_NO_JUSTIFICATIONS_DETAIL")
+			button.set_tooltip_string("DIPLOMACY_MENU_JUSTIFY_HINT")
 
 	# Great powers, wars, war justifications and crisis, from left to right
 	_tab_buttons.sort_custom(func(a: Control, b: Control) -> bool: return a.position.x < b.position.x)
@@ -261,6 +264,34 @@ func _find_label_with_text(text: String) -> GUILabel:
 			if sibling is GUILabel and sibling.get_text() == text:
 				return sibling
 	return null
+
+
+func _create_country_parts() -> void:
+	_part_row = HBoxContainer.new()
+	_part_row.add_theme_constant_override(&"separation", 4)
+	_window.add_child(_part_row)
+	for part: int in Part.size():
+		var button := Button.new()
+		button.text = PART_KEYS[part]
+		button.focus_mode = Control.FOCUS_NONE
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override(&"font_size", 13)
+		button.pressed.connect(_set_part.bind(part))
+		_part_row.add_child(button)
+		_part_buttons.push_back(button)
+
+	_chat_panel = CountryChatPanel.new()
+	_chat_panel.deal_edited.connect(func(deal: DiplomacyDeal) -> void: show_deal(_selected_country, deal))
+	_window.add_child(_chat_panel)
+	_actions_panel = DiplomacyActionsPanel.new()
+	_window.add_child(_actions_panel)
+	_deal_panel = DiplomacyDealPanel.new()
+	_deal_panel.deal_signed.connect(func(terms: String) -> void:
+		_chat_panel.add_note(_selected_country, tr(&"DEAL_SIGNED").format({ "terms": terms }))
+		_set_part(Part.TALK)
+	)
+	_window.add_child(_deal_panel)
+	_set_part(_part)
 
 
 func _create_tab_panel() -> void:
@@ -371,21 +402,26 @@ func _update_layout() -> void:
 		chat_left = truce_position.x - 90
 		# Below the casus belli row, which comes after the truce row
 		chat_top = truce_position.y + 56
-	chat_top = minf(chat_top, bottom - MIN_CHAT_HEIGHT - WAR_BUTTON_HEIGHT)
-	_set_rect(_war_button, Rect2(chat_left, chat_top, 315, WAR_BUTTON_HEIGHT))
-	chat_top += WAR_BUTTON_HEIGHT + 4
-	_set_rect(_chat_panel, Rect2(chat_left, chat_top, 315, bottom - chat_top))
+	chat_top = minf(chat_top, bottom - MIN_CHAT_HEIGHT - PART_BUTTON_HEIGHT)
+	_set_rect(_part_row, Rect2(chat_left, chat_top, 315, PART_BUTTON_HEIGHT))
+	chat_top += PART_BUTTON_HEIGHT + 4
+	for panel: Control in [_chat_panel, _actions_panel, _deal_panel]:
+		_set_rect(panel, Rect2(chat_left, chat_top, 315, bottom - chat_top))
 
 
 func _hide_replaced_elements(area: Rect2) -> void:
+	# Not a typed array, as looking for a control of another type in one is an error
+	var kept: Array = [_main_bg]
+	kept.append_array(_tab_buttons)
+	kept.append_array(_filter_buttons.values())
 	var is_ours := func(node: Node) -> bool:
-		for part: Node in [_tab_panel, _country_tree, _chat_panel, _war_button]:
+		for part: Node in [_tab_panel, _country_tree, _part_row, _chat_panel, _actions_panel, _deal_panel]:
 			if node == part or part.is_ancestor_of(node):
 				return true
 		return false
 	for node: Node in _window.find_children("*", "Control", true, false):
 		var element: Control = node
-		if element == _main_bg or element in _tab_buttons or element in _filter_buttons.values() or is_ours.call(element):
+		if element in kept or is_ours.call(element):
 			continue
 		# Windows are often larger than what is in them, so go by the parts that can be seen
 		if element.get_class() != "Panel" and area.encloses(_get_rect_in_window(element)):
@@ -419,6 +455,25 @@ func show_country(country: String) -> void:
 	_filter = FILTER_ALL
 	_selected_country = country
 	_update_info()
+
+
+## Lets the player change a deal with the country. Call this after opening the screen.
+func show_deal(country: String, deal: DiplomacyDeal) -> void:
+	_set_part(Part.DEAL)
+	show_country(country)
+	_deal_panel.set_deal(deal)
+
+
+func _set_part(part: Part) -> void:
+	_part = part
+	for index: int in _part_buttons.size():
+		_part_buttons[index].self_modulate = Color.WHITE if index == part else INACTIVE_MODULATE
+	_chat_panel.visible = part == Part.TALK
+	_actions_panel.visible = part == Part.ACTIONS
+	_deal_panel.visible = part == Part.DEAL
+	# Only the one that can be seen is kept up to date
+	_actions_panel.update()
+	_deal_panel.update()
 
 
 func _select_country(country: String) -> void:
@@ -523,7 +578,17 @@ func _update_tab() -> void:
 			else:
 				_set_tab_message("DIPLOMACY_MENU_NO_WARS", "DIPLOMACY_MENU_NO_WARS_DETAIL")
 		Tab.WAR_JUSTIFICATIONS:
-			_set_tab_message("DIPLOMACY_MENU_NO_JUSTIFICATIONS", "DIPLOMACY_MENU_NO_JUSTIFICATIONS_DETAIL")
+			for justification: Dictionary in DiplomacySingleton.get_justifications():
+				# The list opens the other country, for the player's own ones that is the target
+				var other: String = justification[&"target"] if justification[&"is_own"] else justification[&"country"]
+				if _country_indices.has(other):
+					entries.push_back({
+						"country": _get_country(other), "text": WarWindow.describe_justification(justification),
+					})
+			if entries:
+				_set_tab_message("", "")
+			else:
+				_set_tab_message("DIPLOMACY_MENU_NO_JUSTIFICATIONS", "DIPLOMACY_MENU_JUSTIFY_HINT")
 		Tab.CRISIS:
 			_set_tab_message("DIPLOMACY_MENU_NO_CRISIS", "DIPLOMACY_MENU_NO_CRISIS_DETAIL")
 
@@ -538,6 +603,7 @@ func _update_tab() -> void:
 		var button: Button = _tab_grid.get_child(index)
 		var country: Dictionary = entries[index]["country"]
 		button.text = entries[index]["text"]
+		button.tooltip_text = entries[index]["text"]
 		button.icon = _get_flag_texture(country)
 		button.set_meta(&"country", country[&"identifier"])
 
@@ -653,9 +719,11 @@ func _select_country_item() -> void:
 
 func _update_country_details() -> void:
 	var country: Dictionary = _get_country(_selected_country)
-	_war_button.disabled = country.is_empty() or country[&"is_player"] or country[&"is_enemy"]
+	var is_other: bool = not country.is_empty() and not country[&"is_player"]
+	_actions_panel.set_country(_selected_country if is_other else "", country.get(&"is_enemy", false))
 	if country.is_empty():
 		_chat_panel.set_country({})
+		_deal_panel.set_country("", "", "")
 		return
 	var info: Dictionary = MenuSingleton.get_diplomacy_menu_country_info(_selected_country)
 
@@ -691,26 +759,30 @@ func _update_country_details() -> void:
 	else:
 		_set_countries_label(_protected_label, "DIPLOMACY_MENU_PROTECTED_BY", info[&"overlords"])
 
-	if info[&"is_ai"] and not country[&"is_player"]:
+	var player: Dictionary = _get_player()
+	if info[&"is_ai"] and is_other and not player.is_empty():
 		_chat_panel.set_country({
 			"country": _selected_country,
 			"country_name": country[&"name"],
-			"player_name": _get_player_name(),
+			"player_name": player[&"name"],
+			"player_country": player[&"identifier"],
 			"relation": country.get(&"relation", 0),
 			"is_ally": country.get(&"is_ally", false),
 			"is_enemy": country.get(&"is_enemy", false),
 			"goal": info[&"goal"],
 			"personality": info[&"personality"],
 		})
+		_deal_panel.set_country(_selected_country, country[&"name"], player[&"identifier"])
 	else:
 		_chat_panel.set_country({})
+		_deal_panel.set_country("", "", "")
 
 
-func _get_player_name() -> String:
+func _get_player() -> Dictionary:
 	for country: Dictionary in _countries:
 		if country[&"is_player"]:
-			return country[&"name"]
-	return ""
+			return country
+	return {}
 
 
 func _set_label(label: GUILabel, text: String) -> void:

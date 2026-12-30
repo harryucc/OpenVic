@@ -9,6 +9,9 @@ enum CountryStatus {
 	PRIMITIVE,
 }
 
+## Shown instead of a figure which the simulation doesn't calculate yet
+const NOT_SIMULATED_TEXT: String = "§Y-"
+
 # Country info
 var _country_flag_button: GUIMaskedFlagButton
 #
@@ -252,6 +255,23 @@ func _ready() -> void:
 	if _military_leadership_points_label:
 		_military_leadership_points_label.set_auto_translate(false)
 
+	_set_not_simulated_tooltip(_politics_suppression_points_label, &"TOPBAR_OV_SUPPRESSION")
+	_set_not_simulated_tooltip(_population_national_foci_label, &"TOPBAR_OV_FOCUS")
+	if _diplomacy_diplomatic_points_label:
+		_diplomacy_diplomatic_points_label.set_tooltip_string(tr(&"TOPBAR_OV_DIPLOMATIC_POINTS"))
+
+	# Anything with a tooltip catches the mouse, so it has to be inside the button it covers to keep that clickable
+	_move_into_screen_button(NationManagement.Screen.PRODUCTION, _production_top_goods_icons + ([
+		_production_alert_building_icon, _production_alert_closed_icon, _production_alert_unemployment_icon,
+	] as Array[GUIIcon]))
+	_move_into_screen_button(NationManagement.Screen.POLITICS, [_politics_suppression_points_label])
+	_move_into_screen_button(NationManagement.Screen.POPULATION, [_population_national_foci_label])
+	_move_into_screen_button(NationManagement.Screen.TRADE, _trade_imported_icons + _trade_exported_icons)
+	_move_into_screen_button(NationManagement.Screen.DIPLOMACY, [
+		_diplomacy_peace_label, _diplomacy_diplomatic_points_label, _diplomacy_alert_great_power_icon,
+	])
+	_move_into_screen_button(NationManagement.Screen.MILITARY, [_military_navy_size_label])
+
 	_update_info()
 
 
@@ -268,6 +288,51 @@ func _notification(what: int) -> void:
 			MenuSingleton.unlink_top_bar_from_cpp()
 
 
+## For figures which the simulation doesn't calculate yet, so there is no real number to show.
+func _set_not_simulated_tooltip(label: GUILabel, name_key: StringName) -> void:
+	if label:
+		label.set_tooltip_string(tr(&"TOPBAR_OV_NOT_SIMULATED").format({ "figure": tr(name_key) }))
+
+
+func _move_into_screen_button(screen: NationManagement.Screen, controls: Array) -> void:
+	var button: GUIIconButton = _nation_management_buttons.get(screen)
+	if not button:
+		return
+	for control: Control in controls:
+		if control:
+			control.reparent(button)
+
+
+## Shows one good per icon and hides the icons which are left over.
+func _update_good_icons(icons: Array[GUIIcon], goods: Array, tooltip_key: StringName) -> void:
+	for idx: int in icons.size():
+		var icon: GUIIcon = icons[idx]
+		if not icon:
+			continue
+		icon.visible = idx < goods.size()
+		if not icon.visible:
+			continue
+		var good: Dictionary = goods[idx]
+		# The first icon of the sprite is index 1 and stands for no good
+		icon.set_icon_index(good[&"good_index"] + 2)
+		icon.set_tooltip_string(
+			tr(tooltip_key).format({
+				"good": tr(good[&"identifier"]),
+				"amount": GUINode.float_to_string_dp(good[&"quantity"], 2),
+				"value": GUINode.float_to_string_dp(good[&"value"], 1),
+			})
+		)
+
+
+## Alert icons light up on index 1 and are grey on index 2.
+func _update_count_alert(icon: GUIIcon, count: int, active_key: StringName, inactive_key: StringName) -> void:
+	if icon:
+		icon.set_icon_index(1 if count > 0 else 2)
+		icon.set_tooltip_string(
+			tr(active_key).format({ "count": GUINode.int_to_string_suffixed(count) }) if count > 0 else tr(inactive_key)
+		)
+
+
 func _update_info() -> void:
 	_update_speed_controls()
 
@@ -278,18 +343,20 @@ func _update_info() -> void:
 		_date_label.text = MenuSingleton.get_longform_date()
 
 	## Production
-	for idx: int in _production_top_goods_icons.size():
-		if _production_top_goods_icons[idx]:
-			_production_top_goods_icons[idx].set_icon_index(idx + 2)
+	_update_good_icons(_production_top_goods_icons, topbar_info.get(&"produced_goods", []), &"TOPBAR_OV_PRODUCED")
 
-	if _production_alert_building_icon:
-		_production_alert_building_icon.set_icon_index(2)
-
-	if _production_alert_closed_icon:
-		_production_alert_closed_icon.set_icon_index(2)
-
-	if _production_alert_unemployment_icon:
-		_production_alert_unemployment_icon.set_icon_index(2)
+	_update_count_alert(
+		_production_alert_building_icon, topbar_info.get(&"factories_in_construction", 0),
+		&"TOPBAR_OV_BUILDING_FACTORIES", &"TOPBAR_OV_NOT_BUILDING_FACTORIES"
+	)
+	_update_count_alert(
+		_production_alert_closed_icon, topbar_info.get(&"closed_factories", 0),
+		&"TOPBAR_OV_CLOSED_FACTORIES", &"TOPBAR_OV_NO_CLOSED_FACTORIES"
+	)
+	_update_count_alert(
+		_production_alert_unemployment_icon, topbar_info.get(&"unemployed_factory_workers", 0),
+		&"TOPBAR_OV_UNEMPLOYED", &"TOPBAR_OV_NO_UNEMPLOYED"
+	)
 
 	## Technology
 	const research_key: StringName = &"research"
@@ -322,16 +389,17 @@ func _update_info() -> void:
 
 	## Politics
 	if _politics_party_icon:
-		_politics_party_icon.set_modulate(Color(1.0, 1.0, 0.0))
+		_politics_party_icon.visible = topbar_info.has(&"ruling_party")
+		_politics_party_icon.set_modulate(topbar_info.get(&"ruling_party_colour", Color.WHITE))
 
 	if _politics_party_label:
-		_politics_party_label.set_text("ENG_liberal")
+		_politics_party_label.set_text(topbar_info.get(&"ruling_party", ""))
 
 	if _politics_suppression_points_label:
-		_politics_suppression_points_label.set_text("§Y%s" % GUINode.float_to_string_dp(2.5, 1))
+		_politics_suppression_points_label.set_text(NOT_SIMULATED_TEXT)
 
 	if _politics_infamy_label:
-		_politics_infamy_label.set_text("§Y%s" % GUINode.float_to_string_dp(0.0, 2))
+		_politics_infamy_label.set_text("§Y%s" % GUINode.float_to_string_dp(topbar_info.get(&"infamy", 0.0), 2))
 
 	if _politics_reforms_button:
 		_politics_reforms_button.set_icon_index(2)
@@ -347,43 +415,44 @@ func _update_info() -> void:
 
 	## Population
 	if _population_total_size_label:
-		# TODO - suffixes on both numbers should be white!
-		var total_population: int = 16_000_000
-		var growth: int = 1500
-		_population_total_size_label.set_text("§Y%s§!(§%s%s§!)" % [
-			GUINode.int_to_string_suffixed(total_population),
-			"G" if growth >= 0 else "R",
-			GUINode.int_to_string_suffixed(growth),
-		])
+		# TODO - add the growth in brackets once the simulation calculates it
+		# TODO - the suffix should be white!
+		_population_total_size_label.set_text("§Y%s" % GUINode.int_to_string_suffixed(topbar_info.get(&"population", 0)))
 
 	if _population_national_foci_label:
-		var foci_used: int = 1
-		var max_foci: int = 1
-		_population_national_foci_label.set_text("§%s%d/%d" % ["R" if foci_used < max_foci else "G", foci_used, max_foci])
+		_population_national_foci_label.set_text(NOT_SIMULATED_TEXT)
 
 	if _population_militancy_label:
-		_population_militancy_label.set_text("§Y%s" % GUINode.float_to_string_dp(1.5, 2))
+		_population_militancy_label.set_text("§Y%s" % GUINode.float_to_string_dp(topbar_info.get(&"militancy", 0.0), 2))
 
 	if _population_consciousness_label:
-		_population_consciousness_label.set_text("§Y%s" % GUINode.float_to_string_dp(0.05, 2))
+		_population_consciousness_label.set_text(
+			"§Y%s" % GUINode.float_to_string_dp(topbar_info.get(&"consciousness", 0.0), 2)
+		)
 
 	## Trade
-	for idx: int in _trade_imported_icons.size():
-		if _trade_imported_icons[idx]:
-			_trade_imported_icons[idx].set_icon_index(idx + 2 + _production_top_goods_icons.size())
-
-	for idx: int in _trade_exported_icons.size():
-		if _trade_exported_icons[idx]:
-			_trade_exported_icons[idx].set_icon_index(idx + 2 + _production_top_goods_icons.size() + _trade_imported_icons.size())
+	_update_good_icons(_trade_imported_icons, topbar_info.get(&"imported_goods", []), &"TOPBAR_OV_IMPORTED")
+	_update_good_icons(_trade_exported_icons, topbar_info.get(&"exported_goods", []), &"TOPBAR_OV_EXPORTED")
 
 	## Diplomacy
 	if _diplomacy_peace_label:
-		_diplomacy_peace_label.set_text("TOPBAR_AT_PEACE")
+		var war_enemies: PackedStringArray = topbar_info.get(&"war_enemies", PackedStringArray())
+		if war_enemies.is_empty():
+			_diplomacy_peace_label.set_text("TOPBAR_AT_PEACE")
+			_diplomacy_peace_label.set_tooltip_string("")
+		else:
+			var enemy_names: PackedStringArray = []
+			for enemy: String in war_enemies:
+				enemy_names.push_back(tr(enemy))
+			_diplomacy_peace_label.set_text("§R%s" % tr(&"TOPBAR_OV_AT_WAR").format({ "count": war_enemies.size() }))
+			_diplomacy_peace_label.set_tooltip_string(
+				tr(&"TOPBAR_OV_AT_WAR_WITH").format({ "countries": ", ".join(enemy_names) })
+			)
 
 	# TODO - add war enemy flags to _diplomacy_war_enemies_overlapping_elements_box
 
 	if _diplomacy_diplomatic_points_label:
-		_diplomacy_diplomatic_points_label.set_text("§Y%s" % GUINode.float_to_string_dp(7.4, 0))
+		_diplomacy_diplomatic_points_label.set_text("§Y%s" % GUINode.float_to_string_dp(topbar_info.get(&"diplomatic_points", 0.0), 0))
 
 	if _diplomacy_alert_colony_button:
 		_diplomacy_alert_colony_button.set_icon_index(3)
@@ -395,7 +464,11 @@ func _update_info() -> void:
 		_diplomacy_alert_sphere_icon.set_icon_index(2)
 
 	if _diplomacy_alert_great_power_icon:
-		_diplomacy_alert_great_power_icon.set_icon_index(2)
+		var is_losing_great_power_status: bool = topbar_info.get(&"is_losing_great_power_status", false)
+		_diplomacy_alert_great_power_icon.set_icon_index(1 if is_losing_great_power_status else 2)
+		_diplomacy_alert_great_power_icon.set_tooltip_string(
+			"TOPBAR_OV_LOSING_GREAT_POWER" if is_losing_great_power_status else "TOPBAR_OV_NOT_LOSING_GREAT_POWER"
+		)
 
 	## Military
 	const regiment_count_key: StringName = &"regiment_count"
@@ -413,8 +486,10 @@ func _update_info() -> void:
 		_military_army_size_label.set_tooltip_substitution_dict(army_size_dict)
 
 	if _military_navy_size_label:
-		_military_navy_size_label.set_text("§Y%d/%d" % [0, 0])
-		# TODO - navy size tooltip
+		# TODO - show used and available naval supply instead, once the simulation calculates the latter
+		var ship_count: int = topbar_info.get(&"ship_count", 0)
+		_military_navy_size_label.set_text("§Y%d" % ship_count)
+		_military_navy_size_label.set_tooltip_string(tr(&"TOPBAR_OV_SHIPS").format({ "count": ship_count }))
 
 	const is_mobilised_key: StringName = &"is_mobilised"
 	const mobilisation_regiments_key: StringName = &"mobilisation_regiments"

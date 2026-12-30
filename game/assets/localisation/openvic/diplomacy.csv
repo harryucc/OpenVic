@@ -13,7 +13,7 @@ DIPLOMACY_MENU_NOBODY;Nobody
 DIPLOMACY_MENU_NO_WARS;There are no wars.
 DIPLOMACY_MENU_NO_WARS_DETAIL;To start one, select a country and declare war.
 DIPLOMACY_MENU_NO_JUSTIFICATIONS;Nobody is justifying a war.
-DIPLOMACY_MENU_NO_JUSTIFICATIONS_DETAIL;War justification isn't part of OpenVic yet.
+DIPLOMACY_MENU_JUSTIFY_HINT;To look for a reason for a war, select a country, open Actions and choose Justify war.
 DIPLOMACY_MENU_NO_CRISIS;There is no crisis.
 DIPLOMACY_MENU_NO_CRISIS_DETAIL;Crises aren't part of OpenVic yet.
 DIPLOMACY_MENU_NO_COUNTRIES;No countries to show.
@@ -24,3 +24,125 @@ DIPLOMACY_MENU_COLUMN_MILITARY;Military
 DIPLOMACY_MENU_COLUMN_TOTAL;Total
 DIPLOMACY_MENU_COLUMN_OPINION;Opinion
 DIPLOMACY_MENU_COLUMN_RELATION;Relation
+;; What can be done with the selected country
+DIPLOMACY_PART_TALK;Talk
+DIPLOMACY_PART_ACTIONS;Actions
+DIPLOMACY_PART_DEAL;Deal
+DIPLOMACY_PICK_COUNTRY;Pick another country from the list.
+DIPLOMACY_POINTS;Diplomatic points: {points}.
+DIPLOMACY_INFLUENCE;Your influence: {influence} (+{gain} a day).
+DIPLOMACY_SPHERE_OWNER;In the sphere of {country}.
+DIPLOMACY_OWED_BY_THEM;They owe you {money}.
+DIPLOMACY_REPAY;Pay back {money}
+DIPLOMACY_PRIORITY;Influence priority
+DIPLOMACY_PRIORITY_TOOLTIP;How much of your daily influence goes to this country, compared with the others that you influence.
+DIPLOMACY_PRIORITY_0;None
+DIPLOMACY_PRIORITY_1;Low
+DIPLOMACY_PRIORITY_2;Medium
+DIPLOMACY_PRIORITY_3;High
+DIPLOMACY_COST_POINTS;Costs {points} diplomatic points.
+DIPLOMACY_COST_INFLUENCE;Costs {influence} influence.
+DIPLOMACY_RIVAL;{country} (influence {influence}, {opinion})
+DIPLOMACY_ACTION_FORM_ALLIANCE;Form alliance
+DIPLOMACY_ACTION_FORM_ALLIANCE_TOOLTIP;Allies can be called into each other's wars.
+DIPLOMACY_ACTION_END_ALLIANCE;End alliance
+DIPLOMACY_ACTION_END_ALLIANCE_TOOLTIP;You are allies no longer.
+DIPLOMACY_ACTION_CALL_ALLY;Call ally
+DIPLOMACY_ACTION_CALL_ALLY_TOOLTIP;Ask your ally to join your war.
+DIPLOMACY_ACTION_ASK_MILITARY_ACCESS;Military access
+DIPLOMACY_ACTION_ASK_MILITARY_ACCESS_TOOLTIP;Ask to let your armies march through their land. If they refuse, offer them something for it under Deal or in the chat.
+DIPLOMACY_ACTION_END_ASKED_MILITARY_ACCESS;End our access
+DIPLOMACY_ACTION_END_ASKED_MILITARY_ACCESS_TOOLTIP;Your armies can't march through their land any more.
+DIPLOMACY_ACTION_GIVE_MILITARY_ACCESS;Give military access
+DIPLOMACY_ACTION_GIVE_MILITARY_ACCESS_TOOLTIP;Let their armies march through your land. You could ask for something in return under Deal or in the chat.
+DIPLOMACY_ACTION_END_GIVEN_MILITARY_ACCESS;End their access
+DIPLOMACY_ACTION_END_GIVEN_MILITARY_ACCESS_TOOLTIP;Their armies can't march through your land any more.
+DIPLOMACY_ACTION_INCREASE_RELATIONS;Increase relations
+DIPLOMACY_ACTION_INCREASE_RELATIONS_TOOLTIP;Send diplomats to be friendly.
+DIPLOMACY_ACTION_DECREASE_RELATIONS;Decrease relations
+DIPLOMACY_ACTION_DECREASE_RELATIONS_TOOLTIP;Send diplomats to be rude.
+DIPLOMACY_ACTION_GIVE_WAR_SUBSIDIES;War subsidies
+DIPLOMACY_ACTION_GIVE_WAR_SUBSIDIES_TOOLTIP;Pay them {subsidy} a day while they are at war.
+DIPLOMACY_ACTION_END_WAR_SUBSIDIES;End subsidies
+DIPLOMACY_ACTION_END_WAR_SUBSIDIES_TOOLTIP;Stop paying for their war.
+DIPLOMACY_ACTION_COMMAND_UNITS;Command units
+DIPLOMACY_ACTION_COMMAND_UNITS_TOOLTIP;Give orders to their armies on the map, as long as you fight in the same war.
+DIPLOMACY_ACTION_END_COMMAND_UNITS;Stop commanding
+DIPLOMACY_ACTION_END_COMMAND_UNITS_TOOLTIP;They command their own armies again.
+DIPLOMACY_ACTION_DECLARE_WAR;Declare war
+DIPLOMACY_ACTION_DECLARE_WAR_TOOLTIP;Choose what to fight for, and pick a state on the map if you want land.
+DIPLOMACY_ACTION_JUSTIFY_WAR;Justify war
+DIPLOMACY_ACTION_JUSTIFY_WAR_TOOLTIP;Look for a reason first. It takes time, but then the demand costs no infamy.
+DIPLOMACY_ACTION_DISCREDIT;Discredit
+DIPLOMACY_ACTION_DISCREDIT_TOOLTIP;Another great power gains less influence here for a while.
+DIPLOMACY_ACTION_EXPEL_ADVISORS;Expel advisors
+DIPLOMACY_ACTION_EXPEL_ADVISORS_TOOLTIP;Another great power loses all its influence here.
+DIPLOMACY_ACTION_BAN_EMBASSY;Ban embassy
+DIPLOMACY_ACTION_BAN_EMBASSY_TOOLTIP;Another great power can't influence this country for a while.
+DIPLOMACY_ACTION_INCREASE_OPINION;Increase opinion
+DIPLOMACY_ACTION_INCREASE_OPINION_TOOLTIP;They think better of you.
+DIPLOMACY_ACTION_DECREASE_OPINION;Decrease opinion
+DIPLOMACY_ACTION_DECREASE_OPINION_TOOLTIP;They think worse of another great power.
+DIPLOMACY_ACTION_ADD_TO_SPHERE;Add to sphere
+DIPLOMACY_ACTION_ADD_TO_SPHERE_TOOLTIP;They become part of your sphere of influence.
+DIPLOMACY_ACTION_REMOVE_FROM_SPHERE;Remove from sphere
+DIPLOMACY_ACTION_REMOVE_FROM_SPHERE_TOOLTIP;They leave the sphere of influence that they are in.
+DIPLOMACY_OBSTACLE_NO_SUCH_COUNTRY;Not possible with this country.
+DIPLOMACY_OBSTACLE_NOT_ENOUGH_POINTS;You don't have enough diplomatic points. You get more every month.
+DIPLOMACY_OBSTACLE_NOT_ENOUGH_INFLUENCE;You don't have enough influence here. Raise the influence priority and wait.
+DIPLOMACY_OBSTACLE_NOT_GREAT_POWER;Only great powers can do this.
+DIPLOMACY_OBSTACLE_TARGET_IS_GREAT_POWER;Great powers can't be influenced.
+DIPLOMACY_OBSTACLE_AT_WAR;Not while you are at war with each other.
+DIPLOMACY_OBSTACLE_ALREADY_DONE;This is already so.
+DIPLOMACY_OBSTACLE_NOTHING_TO_END;You have no such agreement.
+DIPLOMACY_OBSTACLE_NO_COMMON_WAR;There is no war that they could fight beside you.
+DIPLOMACY_OBSTACLE_NOT_AT_WAR;They aren't at war.
+DIPLOMACY_OBSTACLE_OPINION_TOO_LOW;Their opinion of you isn't good enough.
+DIPLOMACY_OBSTACLE_OPINION_AT_LIMIT;The opinion can't change any further this way.
+DIPLOMACY_OBSTACLE_IN_OTHER_SPHERE;They are in another great power's sphere.
+DIPLOMACY_OBSTACLE_NOT_IN_SPHERE;They aren't in anyone's sphere.
+DIPLOMACY_OBSTACLE_NO_INFLUENCE_THERE;That great power has no influence here.
+DIPLOMACY_OBSTACLE_RELATIONS_AT_LIMIT;Relations can't change any further.
+DIPLOMACY_OBSTACLE_RELATIONS_TOO_GOOD;Relations are too good for this.
+DIPLOMACY_OBSTACLE_EMBASSY_BANNED;Your embassy there is banned.
+DIPLOMACY_OBSTACLE_INVALID_DEMAND;This demand can't be justified.
+DIPLOMACY_OBSTACLE_REFUSED;They refuse. Better relations or a good offer can change that.
+;; Justifying wars
+JUSTIFY_HINT;Or look for a reason first. The demand then costs no infamy for a year, but others may find out while you look.
+JUSTIFY_BUTTON;Justify the picked demand ({days} days)
+JUSTIFY_CANCEL;Stop justifying
+JUSTIFY_IN_PROGRESS;{country} justifies a war: {demand}, ready on {date}
+JUSTIFY_READY;{country} has a reason for a war: {demand}, until {date}
+;; Deals
+DEAL_YOU_GIVE;You give
+DEAL_YOU_GET;You get
+DEAL_ADD;Add...
+DEAL_ADD_MONEY;Money
+DEAL_ADD_LOAN;Loan
+DEAL_ADD_STATE;State, picked on the map
+DEAL_ITEM_LOAN;a loan of {amount}
+DEAL_ITEM_ACCESS;Military access
+DEAL_ITEM_ALLIANCE;Alliance
+DEAL_ITEM_NOTHING;nothing
+DEAL_TERMS;You give: {given}. You get: {wanted}.
+DEAL_SIGN;Sign
+DEAL_EDIT;Change
+DEAL_FORGET;Forget it
+DEAL_ADD_MISSING;Add {money}
+DEAL_SIGNED;Signed. {terms}
+DEAL_EMPTY;Add what you give {country} and what you want for it. Loans are paid back over five years with a quarter more.
+DEAL_NO_STATES;There is no state that could change hands. It has to border the new owner or be on the coast, and it can't be the capital's.
+DEAL_PICK_HINT_GIVE;Click one of your green states to give it to {country}.
+DEAL_PICK_HINT_GET;Click one of the green states of {country} to ask for it.
+DEAL_ANSWER_ACCEPTED;They agree. Sign to make it happen.
+DEAL_ANSWER_TOO_LITTLE;They want more for this.
+DEAL_ANSWER_MISSING_MONEY;They want {money} more.
+DEAL_ANSWER_NEVER;They would never agree to this.
+DEAL_ANSWER_RELATIONS_TOO_BAD;Your relations are too bad for this.
+DEAL_ANSWER_AT_WAR;Not while you are at war with each other.
+DEAL_ANSWER_INVALID;This isn't possible, or it's already so.
+DEAL_ANSWER_SENDER_CANT_PAY;You don't have that much money.
+DEAL_ANSWER_RECEIVER_CANT_PAY;They don't have that much money.
+DEAL_ANSWER_TOO_MUCH_DEBT;The debt would be too high to pay back.
+DEAL_ANSWER_NOT_ENOUGH_POINTS;You don't have enough diplomatic points for this.
+DEAL_ANSWER_ASK_THE_PLAYER;Another player has to decide this.

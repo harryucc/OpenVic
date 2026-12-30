@@ -54,6 +54,11 @@ UnitSingleton::~UnitSingleton() {
 	singleton = nullptr;
 }
 
+// Also true for the armies of allies who let the player command them. Orders are given in the name of their own country.
+static bool is_led_by(CountryInstance const& country, CountryInstance const* player_country) {
+	return player_country != nullptr && (&country == player_country || player_country->is_commanding_units(country));
+}
+
 UnitInstanceGroup* UnitSingleton::get_player_group(int64_t group_id) {
 	InstanceManager* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
 	CountryInstance const* player_country = PlayerSingleton::get_singleton()->get_player_country();
@@ -62,7 +67,7 @@ UnitInstanceGroup* UnitSingleton::get_player_group(int64_t group_id) {
 	}
 
 	UnitInstanceGroup* group = instance_manager->get_unit_instance_manager().get_unit_instance_group_by_unique_id(group_id);
-	return group != nullptr && &group->get_country() == player_country ? group : nullptr;
+	return group != nullptr && is_led_by(group->get_country(), player_country) ? group : nullptr;
 }
 
 Vector2 UnitSingleton::get_map_position(UnitInstanceGroup const& group, ProvinceInstance const& province) {
@@ -115,7 +120,7 @@ Dictionary UnitSingleton::get_map_units() const {
 			unit_counts.push_back(group.get_unit_count());
 			organisations.push_back(static_cast<real_t>(group.get_organisation_proportion()));
 			flags.push_back(
-				(&country == player_country ? FLAG_PLAYER : 0) | (group.branch == unit_branch_t::NAVAL ? FLAG_NAVY : 0)
+				(is_led_by(country, player_country) ? FLAG_PLAYER : 0) | (group.branch == unit_branch_t::NAVAL ? FLAG_NAVY : 0)
 				| (group.is_moving() ? FLAG_MOVING : 0)
 			);
 		}
@@ -329,11 +334,32 @@ void UnitSingleton::detach_units(PackedInt64Array const& unit_ids) const {
 	ERR_FAIL_NULL(instance_manager);
 	CountryInstance const* player_country = PlayerSingleton::get_singleton()->get_player_country();
 	ERR_FAIL_NULL(player_country);
+	if (unit_ids.is_empty()) {
+		return;
+	}
+
+	// All of them are in one group, which can belong to an ally that the player commands
+	CountryInstance const* owner = nullptr;
+	const unique_id_t first_id = static_cast<unique_id_t>(unit_ids[0]);
+	for (auto const& [group_id, group] : instance_manager->get_unit_instance_manager().get_unit_instance_group_map()) {
+		for (UnitInstance const& unit : group.get().get_units()) {
+			if (unit.unique_id == first_id) {
+				owner = &group.get().get_country();
+				break;
+			}
+		}
+		if (owner != nullptr) {
+			break;
+		}
+	}
+	if (owner == nullptr || !is_led_by(*owner, player_country)) {
+		return;
+	}
 
 	// The first unit starts the new group and the others follow it
 	for (const int64_t unit_id : unit_ids) {
 		instance_manager->queue_game_action<transfer_unit_argument_t>(
-			player_country->index, static_cast<unique_id_t>(unit_id), static_cast<unique_id_t>(unit_ids[0])
+			owner->index, static_cast<unique_id_t>(unit_id), first_id
 		);
 	}
 }
