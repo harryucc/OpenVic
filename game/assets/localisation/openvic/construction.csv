@@ -4,6 +4,7 @@ CONSTRUCTION_MONEY_COST;Paid straight away:
 CONSTRUCTION_ESTIMATED_COST;Total at today's prices:
 CONSTRUCTION_BUILD_TIME;Days to build once all goods are there:
 CONSTRUCTION_GATHERING_GOODS;Buying goods before work can start:
+CONSTRUCTION_PAID_BY_CAPITALISTS;Paid for by capitalists
 CONSTRUCTION_COMPLETION_DATE;Finished on
 CONSTRUCTION_MAX_LEVEL;This is the highest level
 CONSTRUCTION_NEEDS_PORT;Needs a province with a harbour
