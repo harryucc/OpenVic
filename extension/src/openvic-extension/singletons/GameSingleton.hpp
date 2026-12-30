@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/texture2d_array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -42,7 +43,6 @@ namespace OpenVic {
 		std::vector<std::vector<MapGeometry::point_t>> province_land_points;
 		Mapmode const* mapmode = &Mapmode::ERROR_MAPMODE; // This should never be null, if no mapmode is set then it'll point to
 		                                                  // Mapmode::ERROR_MAPMODE
-		godot::Ref<godot::Texture2DArray> terrain_texture;
 
 		inline static const godot::Vector2i PROPERTY(flag_dims, { 128, 64 }); /* The size in pixels of an individual flag. */
 		int32_t flag_sheet_count = 0; /* The number of flags in the flag sheet. */
@@ -60,7 +60,6 @@ namespace OpenVic {
 		godot::Error _load_coast_distances();
 		void _load_province_land_points();
 		godot::Error _load_map_images();
-		godot::Error _load_terrain_variants();
 		godot::Error _load_flag_sheet();
 
 	protected:
@@ -131,9 +130,6 @@ namespace OpenVic {
 		godot::Vector2 get_billboard_pos(ProvinceDefinition const& province) const;
 		godot::Vector2 get_bookmark_start_position() const;
 
-		/* The cosmetic terrain textures stored in a Texture2DArray. */
-		godot::Ref<godot::Texture2DArray> get_terrain_texture() const;
-
 		godot::Ref<godot::Image> get_flag_sheet_image() const;
 		godot::Ref<godot::ImageTexture> get_flag_sheet_texture() const;
 
@@ -161,6 +157,8 @@ namespace OpenVic {
 
 		/* The distance to the nearest coast in pixels, positive in water and negative on land. */
 		godot::Ref<godot::ImageTexture> get_coast_distance_texture() const;
+		/* A mesh of all rivers, for a map with the given corner (lowest coordinates) and size. Needs Rivers.gdshader. */
+		godot::Ref<godot::ArrayMesh> generate_river_mesh(godot::Vector2 const& corner, godot::Vector2 const& size) const;
 
 		godot::TypedArray<godot::Dictionary> get_province_names() const;
 		/* Where to write the names of countries on the map, based on the provinces they currently own. */

@@ -94,6 +94,38 @@ std::vector<float> MapGeometry::calculate_coast_distances(std::span<const uint8_
 	return signed_distances;
 }
 
+std::vector<MapGeometry::point_t> MapGeometry::smooth_pixel_line(std::span<const point_t> corners) {
+	/* First get a point for every pixel, so that long straight parts keep their shape. */
+	std::vector<point_t> pixels;
+	for (size_t i = 0; i < corners.size(); ++i) {
+		if (i > 0) {
+			const point_t from = corners[i - 1], to = corners[i];
+			const int32_t steps = static_cast<int32_t>(std::max(std::abs(to.x - from.x), std::abs(to.y - from.y)));
+			for (int32_t step = 1; step < steps; ++step) {
+				const float t = static_cast<float>(step) / steps;
+				pixels.push_back({ from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t });
+			}
+		}
+		pixels.push_back(corners[i]);
+	}
+
+	/* Then average each point with those around it, using fewer near the ends so that those stay in place. */
+	static constexpr size_t MAX_REACH = 3;
+	std::vector<point_t> smoothed;
+	smoothed.reserve(pixels.size());
+	for (size_t i = 0; i < pixels.size(); ++i) {
+		const size_t reach = std::min({ MAX_REACH, i, pixels.size() - 1 - i });
+		point_t sum { 0.0f, 0.0f };
+		for (size_t j = i - reach; j <= i + reach; ++j) {
+			sum.x += pixels[j].x;
+			sum.y += pixels[j].y;
+		}
+		const float count = static_cast<float>(2 * reach + 1);
+		smoothed.push_back({ sum.x / count, sum.y / count });
+	}
+	return smoothed;
+}
+
 MapGeometry::name_position_t MapGeometry::calculate_name_position(
 	std::span<const point_t> points, float spacing, int32_t letter_count
 ) {

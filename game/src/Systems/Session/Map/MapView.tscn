@@ -8,6 +8,7 @@
 [ext_resource type="Shader" uid="uid://bmf40fxtgo3kh" path="res://src/Systems/Session/Map/Projection.gdshader" id="4_2f4io"]
 [ext_resource type="Script" uid="uid://cfpw51y2ga1nl" path="res://src/Systems/Session/Map/ValidMoveMarkers.gd" id="5_h3t3v"]
 [ext_resource type="Script" path="res://src/Systems/Session/Map/CountryNames.gd" id="6_names"]
+[ext_resource type="Shader" path="res://src/Systems/Session/Map/Rivers.gdshader" id="7_rivers"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blhuf"]
 render_priority = 0
@@ -41,8 +42,10 @@ shader_parameter/province_shape_subdivisions = Vector2(0, 0)
 shader_parameter/draw_country_borders = false
 shader_parameter/hover_index = 0
 shader_parameter/selected_index = 0
-shader_parameter/drawn_map = true
-shader_parameter/terrain_tile_factor = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rivers"]
+render_priority = -1
+shader = ExtResource("7_rivers")
 
 [sub_resource type="MapMesh" id="MapMesh_3gtsd"]
 
@@ -53,7 +56,7 @@ albedo_color = Color(0, 0, 0, 1)
 material = SubResource("StandardMaterial3D_irk50")
 size = Vector2(6, 2)
 
-[node name="MapView" type="Node3D" unique_id=661427404 node_paths=PackedStringArray("_camera", "_map_mesh_instance", "_map_background_instance", "_map_text", "_country_names", "validMoveMarkers", "selectionMarkers")]
+[node name="MapView" type="Node3D" unique_id=661427404 node_paths=PackedStringArray("_camera", "_map_mesh_instance", "_map_background_instance", "_map_text", "_country_names", "_rivers", "validMoveMarkers", "selectionMarkers")]
 editor_description = "SS-73"
 script = ExtResource("1_exccw")
 _camera = NodePath("MapCamera")
@@ -61,6 +64,7 @@ _map_mesh_instance = NodePath("MapMeshInstance")
 _map_background_instance = NodePath("MapBackgroundInstance")
 _map_text = NodePath("MapText")
 _country_names = NodePath("CountryNames")
+_rivers = NodePath("Rivers")
 validMoveMarkers = NodePath("ProjectionManager/ValidMoveMarkers")
 selectionMarkers = NodePath("ProjectionManager/SelectionMarkers")
 
@@ -90,6 +94,11 @@ manager = NodePath("..")
 [node name="MapText" type="Node3D" parent="." unique_id=2042147220 node_paths=PackedStringArray("_map_view")]
 script = ExtResource("2_13bgq")
 _map_view = NodePath("..")
+
+[node name="Rivers" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0002, 0)
+material_override = SubResource("ShaderMaterial_rivers")
+cast_shadow = 0
 
 [node name="CountryNames" type="Node3D" parent="." node_paths=PackedStringArray("_map_view")]
 script = ExtResource("6_names")
