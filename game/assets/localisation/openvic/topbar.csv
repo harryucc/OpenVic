@@ -1,0 +1,19 @@
+;; The toolbar at the top of the screen
+TOPBAR_OV_PRODUCED;{good}: {amount} produced per day, worth {value}¤
+TOPBAR_OV_IMPORTED;{good}: {amount} more bought than sold per day, worth {value}¤
+TOPBAR_OV_EXPORTED;{good}: {amount} more sold than bought per day, worth {value}¤
+TOPBAR_OV_BUILDING_FACTORIES;Factories being built or expanded: {count}
+TOPBAR_OV_NOT_BUILDING_FACTORIES;No factories are being built.
+TOPBAR_OV_CLOSED_FACTORIES;Closed factories: {count}
+TOPBAR_OV_NO_CLOSED_FACTORIES;No factories are closed.
+TOPBAR_OV_UNEMPLOYED;Factory workers without a job: {count}
+TOPBAR_OV_NO_UNEMPLOYED;All factory workers have a job.
+TOPBAR_OV_AT_WAR;At war ({count})
+TOPBAR_OV_AT_WAR_WITH;At war with: {countries}
+TOPBAR_OV_LOSING_GREAT_POWER;We are about to lose our great power status.
+TOPBAR_OV_NOT_LOSING_GREAT_POWER;We are not about to lose a great power status.
+TOPBAR_OV_SHIPS;Ships in our navies: {count}
+TOPBAR_OV_NOT_SIMULATED;{figure}: not part of the game yet
+TOPBAR_OV_SUPPRESSION;Suppression points
+TOPBAR_OV_FOCUS;National focus
+TOPBAR_OV_DIPLOMATIC_POINTS;Diplomatic points. You get more every month and spend them on the diplomacy screen.

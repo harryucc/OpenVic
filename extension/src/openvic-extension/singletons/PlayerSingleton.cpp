@@ -70,6 +70,7 @@ void PlayerSingleton::_bind_methods() {
 	// Military
 	OV_BIND_METHOD(PlayerSingleton::create_leader, { "is_general" });
 	OV_BIND_METHOD(PlayerSingleton::set_can_use_leader, { "leader_id", "can_use" });
+	OV_BIND_METHOD(PlayerSingleton::assign_leader, { "leader_id", "group_id" });
 	OV_BIND_METHOD(PlayerSingleton::set_auto_create_leaders, { "value" });
 	OV_BIND_METHOD(PlayerSingleton::set_auto_assign_leaders, { "value" });
 	OV_BIND_METHOD(PlayerSingleton::set_mobilise, { "value" });
@@ -415,6 +416,16 @@ void PlayerSingleton::set_can_use_leader(uint64_t leader_id, bool can_use) const
 	ERR_FAIL_NULL(instance_manager);
 
 	instance_manager->queue_game_action<set_use_leader_argument_t>(unique_id_t(leader_id), can_use);
+}
+
+void PlayerSingleton::assign_leader(int64_t leader_id, int64_t group_id) const {
+	CountryInstance const* player_country = get_player_country();
+	ERR_FAIL_NULL(player_country);
+	InstanceManager* instance_manager = GameSingleton::get_singleton()->get_instance_manager();
+	ERR_FAIL_NULL(instance_manager);
+	instance_manager->queue_game_action<assign_leader_argument_t>(
+		player_country->index, static_cast<unique_id_t>(leader_id), static_cast<unique_id_t>(group_id)
+	);
 }
 
 void PlayerSingleton::set_auto_create_leaders(bool value) const {

@@ -94,6 +94,8 @@ namespace OpenVic {
 		// Argument true for general, false for admiral
 		void create_leader(bool is_general) const;
 		void set_can_use_leader(uint64_t leader_id, bool can_use) const;
+		// Group id 0 takes the leader away from the army or fleet they lead
+		void assign_leader(int64_t leader_id, int64_t group_id) const;
 		void set_auto_create_leaders(bool value) const;
 		void set_auto_assign_leaders(bool value) const;
 		void set_mobilise(bool value) const;
