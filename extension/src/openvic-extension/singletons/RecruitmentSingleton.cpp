@@ -80,13 +80,92 @@ namespace {
 		return manager.get_obstacle(country, type, province) == recruitment_obstacle_t::NONE ? 1 : 0;
 	}
 
+	// { key: String, value: float } for the numbers of a type, with what technology adds to them
+	void add_stat(TypedArray<Dictionary>& stats, char const* key, fixed_point_t value) {
+		Dictionary stat;
+		stat["key"] = key;
+		stat["value"] = static_cast<real_t>(value);
+		stats.push_back(stat);
+	}
+	TypedArray<Dictionary> get_stats(
+		ModifierEffectCache const& cache, CountryInstance const& country, RegimentType const& type
+	) {
+		using effects_t = ModifierEffectCache::regiment_type_effects_t;
+		effects_t const& base = cache.get_army_base_effects();
+		effects_t const& special = cache.get_regiment_type_effects(type);
+		const auto bonus = [&](auto effect) -> fixed_point_t {
+			return country.get_modifier_effect_value(*effect(base)) + country.get_modifier_effect_value(*effect(special));
+		};
+		TypedArray<Dictionary> stats;
+		add_stat(stats, "ATTACK", type.attack + bonus([](effects_t const& effects) { return effects.get_attack(); }));
+		add_stat(stats, "DEFENCE", type.defence + bonus([](effects_t const& effects) { return effects.get_defence(); }));
+		add_stat(stats, "SUPPORT", type.support + bonus([](effects_t const& effects) { return effects.get_support(); }));
+		add_stat(
+			stats, "DISCIPLINE", type.discipline + bonus([](effects_t const& effects) { return effects.get_discipline(); })
+		);
+		add_stat(stats, "MANEUVER", type.maneuver + bonus([](effects_t const& effects) { return effects.get_maneuver(); }));
+		return stats;
+	}
+	TypedArray<Dictionary> get_stats(ModifierEffectCache const& cache, CountryInstance const& country, ShipType const& type) {
+		using effects_t = ModifierEffectCache::ship_type_effects_t;
+		effects_t const& base = cache.get_navy_base_effects();
+		effects_t const& special = cache.get_ship_type_effects(type);
+		const auto bonus = [&](auto effect) -> fixed_point_t {
+			return country.get_modifier_effect_value(*effect(base)) + country.get_modifier_effect_value(*effect(special));
+		};
+		TypedArray<Dictionary> stats;
+		add_stat(stats, "HULL", type.hull + bonus([](effects_t const& effects) { return effects.get_hull(); }));
+		add_stat(stats, "GUNS", type.gun_power + bonus([](effects_t const& effects) { return effects.get_gun_power(); }));
+		add_stat(stats, "RANGE", type.fire_range + bonus([](effects_t const& effects) { return effects.get_fire_range(); }));
+		add_stat(stats, "EVASION", type.evasion + bonus([](effects_t const& effects) { return effects.get_evasion(); }));
+		add_stat(
+			stats, "TORPEDOES",
+			type.torpedo_attack + bonus([](effects_t const& effects) { return effects.get_torpedo_attack(); })
+		);
+		add_stat(stats, "PORT_LEVEL", fixed_point_t(static_cast<int32_t>(type.min_port_level)));
+		return stats;
+	}
+
+	// Icons of our own are picked by this
+	char const* get_category(UnitType::unit_category_t category) {
+		using enum UnitType::unit_category_t;
+		switch (category) {
+		case INFANTRY: return "infantry";
+		case CAVALRY: return "cavalry";
+		case SUPPORT: return "support";
+		case SPECIAL: return "special";
+		case BIG_SHIP: return "big_ship";
+		case LIGHT_SHIP: return "light_ship";
+		case TRANSPORT: return "transport";
+		default: return "";
+		}
+	}
+
 	String get_province_name(Object const& translation_object, ProvinceInstance const& province) {
 		return translation_object.tr(GUINode::format_province_name(convert_to<String>(province.get_identifier())));
 	}
 }
 
+// The province's soldiers, each { culture: String, size: int, brigades: int, max_brigades: int }
+TypedArray<Dictionary> RecruitmentSingleton::get_soldiers(ProvinceInstance const& province) const {
+	TypedArray<Dictionary> soldiers;
+	for (Pop const& pop : province.get_pops()) {
+		if (pop.get_type().can_be_recruited) {
+			Dictionary dict;
+			dict["culture"] = tr(convert_to<String>(pop.culture.get_identifier()));
+			dict["size"] = static_cast<int64_t>(type_safe::get(pop.get_size()));
+			dict["brigades"] = static_cast<int64_t>(pop.get_regiment_count());
+			dict["max_brigades"] = static_cast<int64_t>(pop.get_max_supported_regiments());
+			soldiers.push_back(dict);
+		}
+	}
+	return soldiers;
+}
+
 TypedArray<Dictionary> RecruitmentSingleton::get_unit_types(bool is_navy) const {
 	TypedArray<Dictionary> types;
+	ModifierEffectCache const& modifier_effect_cache =
+		GameSingleton::get_singleton()->get_definition_manager().get_modifier_manager().get_modifier_effect_cache();
 	with_unit_types(is_navy, [&](InstanceManager& instance_manager, CountryInstance& country, auto const& unit_types) -> void {
 		RecruitmentManager const& manager = instance_manager.get_recruitment_manager();
 		for (auto const& type : unit_types) {
@@ -112,6 +191,11 @@ TypedArray<Dictionary> RecruitmentSingleton::get_unit_types(bool is_navy) const 
 			dict["name"] = tr(convert_to<String>(type.get_identifier()));
 			dict["goods"] = goods;
 			dict["price"] = static_cast<real_t>(country.get_market_value(goods_cost));
+			TypedArray<Dictionary> stats = get_stats(modifier_effect_cache, country, type);
+			add_stat(stats, "SPEED", type.maximum_speed);
+			add_stat(stats, "SUPPLIES", type.supply_consumption);
+			dict["stats"] = stats;
+			dict["category"] = get_category(type.unit_category);
 			dict["days"] = static_cast<int64_t>(RecruitmentManager::get_build_time(country, type).to_int());
 			dict["amount"] = amount;
 			types.push_back(dict);
@@ -137,6 +221,11 @@ TypedArray<Dictionary> RecruitmentSingleton::get_provinces(bool is_navy, String 
 					dict["name"] = get_province_name(*this, *province);
 					dict["state"] = province->get_state() != nullptr
 						? Utilities::get_state_name(*this, *province->get_state()) : String {};
+					Continent const* const continent = province->province_definition.get_continent();
+					dict["continent"] = continent != nullptr ? tr(convert_to<String>(continent->get_identifier())) : String {};
+					if (!is_navy) {
+						dict["soldiers"] = get_soldiers(*province);
+					}
 					dict["amount"] = amount;
 					provinces.push_back(dict);
 				}

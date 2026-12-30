@@ -65,6 +65,7 @@ var _last_camera_transform: Transform3D
 
 
 func _ready() -> void:
+	add_to_group(&"unit_control")
 	GameSingleton.gamestate_updated.connect(_update_info)
 	PlayerSingleton.province_selected.connect(_on_province_selected)
 	_army_panel.selection_changed.connect(select)
@@ -88,6 +89,15 @@ func select(ids: Array[int]) -> void:
 	if not ids.is_empty() and PlayerSingleton.get_selected_province_number() != 0:
 		PlayerSingleton.unset_selected_province()
 	_update_selection()
+
+
+## Selects one of the player's armies or navies and moves the view to it. Called through the group unit_control.
+func show_group(id: int) -> void:
+	for stack: Dictionary in _stacks:
+		if stack[&"is_player"] and id in stack[&"ids"]:
+			_map_view.look_at_map_position(stack[&"position"])
+			select([id])
+			return
 
 
 # The province panel and the army panel are in the same corner
