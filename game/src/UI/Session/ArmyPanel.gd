@@ -1,18 +1,20 @@
 class_name ArmyPanel
-extends PanelContainer
+extends OrnatePanel
 
 ## The armies and navies selected with UnitControl, and buttons to split, merge and stop them.
 
 ## The player picked other groups, or none, in the panel
 signal selection_changed(ids: Array[int])
 
-const BACKGROUND_COLOUR := Color(0.87, 0.85, 0.79)
-const BORDER_COLOUR := Color(0.35, 0.3, 0.24)
-const TEXT_COLOUR := Color(0.1, 0.08, 0.06)
-const NOTE_COLOUR := Color(0.4, 0.36, 0.3)
+const TEXT_COLOUR := INK
+const NOTE_COLOUR := FAINT_INK
+const ORGANISATION_COLOUR := Color("4d8a3a")
+const STRENGTH_COLOUR := GOLD
 
 const PANEL_WIDTH: float = 380.0
 const LIST_HEIGHT: float = 190.0
+const GAUGE_WIDTH: float = 52.0
+const GAUGES_META: StringName = &"army_panel_gauges"
 
 # See UnitSingleton.get_group
 var _groups: Array[Dictionary]
@@ -27,6 +29,7 @@ var _type_rows: Dictionary
 var _title_label: Label
 var _status_label: Label
 var _movement_label: Label
+var _gauge_titles: HBoxContainer
 var _list: VBoxContainer
 var _split_button: Button
 var _detach_button: Button
@@ -35,13 +38,10 @@ var _stop_button: Button
 
 
 func _init() -> void:
+	super(Style.PARCHMENT, 11)
 	custom_minimum_size.x = PANEL_WIDTH
-	var box := StyleBoxFlat.new()
-	box.bg_color = BACKGROUND_COLOUR
-	box.border_color = BORDER_COLOUR
-	box.set_border_width_all(2)
-	box.set_content_margin_all(8)
-	add_theme_stylebox_override(&"panel", box)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	apply_theme(self)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 4)
@@ -49,15 +49,29 @@ func _init() -> void:
 
 	var title_row := HBoxContainer.new()
 	column.add_child(title_row)
-	_title_label = _add_label(title_row, 16, TEXT_COLOUR)
+	_title_label = _add_label(title_row, 18, TEXT_COLOUR)
+	_title_label.add_theme_font_override(&"font", get_font(BOLD_WEIGHT))
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.clip_text = true
 	var close_button: Button = _add_button(title_row, "X", _close)
 	close_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 
-	_status_label = _add_label(column, 13, TEXT_COLOUR)
-	_movement_label = _add_label(column, 13, NOTE_COLOUR)
+	_status_label = _add_label(column, 15, TEXT_COLOUR)
+	_status_label.add_theme_constant_override(&"line_spacing", -1)
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.custom_minimum_size.x = PANEL_WIDTH - 22
+	_movement_label = _add_label(column, 14, NOTE_COLOUR)
 	_movement_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Without a width it asks for one letter a line
+	_movement_label.custom_minimum_size.x = PANEL_WIDTH - 22
+
+	_gauge_titles = HBoxContainer.new()
+	_gauge_titles.alignment = BoxContainer.ALIGNMENT_END
+	_gauge_titles.add_theme_constant_override(&"separation", 6)
+	column.add_child(_gauge_titles)
+	for index: int in 2:
+		var title: Label = _add_label(_gauge_titles, 12, NOTE_COLOUR)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = LIST_HEIGHT
@@ -66,7 +80,11 @@ func _init() -> void:
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override(&"separation", 1)
-	scroll.add_child(_list)
+	var list_margin := MarginContainer.new()
+	list_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_margin.add_theme_constant_override(&"margin_right", 6)
+	list_margin.add_child(_list)
+	scroll.add_child(list_margin)
 
 	var button_row := HFlowContainer.new()
 	column.add_child(button_row)
@@ -81,6 +99,8 @@ func _init() -> void:
 
 func show_groups(groups: Array[Dictionary]) -> void:
 	_groups = groups
+	for index: int in _gauge_titles.get_child_count():
+		(_gauge_titles.get_child(index) as Label).text = tr(&"ARMY_STRENGTH" if index == 1 else &"ARMY_ORGANISATION")
 	visible = not groups.is_empty()
 	if not visible:
 		_listed_ids.clear()
@@ -139,11 +159,10 @@ func _update_single(group: Dictionary) -> void:
 		_update_type_row(type, units_by_type[type])
 	for index: int in units.size():
 		var unit: Dictionary = units[index]
-		_rows[index].text = tr(&"ARMY_UNIT").format({
-			"name": unit[&"name"] if unit[&"name"] else unit[&"type"],
-			"organisation": _to_percent(unit[&"organisation"]),
-			"strength": _to_percent(unit[&"strength"]),
-		})
+		_rows[index].text = unit[&"name"] if unit[&"name"] else unit[&"type"]
+		# The whole name, as long ones are cut
+		_rows[index].tooltip_text = _rows[index].text
+		_update_gauges(_rows[index], unit[&"organisation"], unit[&"strength"])
 	var can_split: bool = units.size() > 1 and not group[&"is_fighting"] and not group[&"is_retreating"]
 	_split_button.visible = can_split
 	_detach_button.visible = can_split
@@ -154,15 +173,17 @@ func _update_single(group: Dictionary) -> void:
 func _update_several() -> void:
 	_title_label.text = tr(&"ARMY_SEVERAL").format({ "count": _groups.size() })
 	var men: int = 0
+	var brigades: int = 0
 	var ships: int = 0
 	for group: Dictionary in _groups:
 		if group[&"is_navy"]:
 			ships += group[&"units"].size()
 		else:
 			men += group[&"men"]
+			brigades += group[&"units"].size()
 	var sizes: PackedStringArray
-	if men > 0 or ships == 0:
-		sizes.push_back(tr(&"ARMY_MEN").format({ "count": GUINode.int_to_string_commas(men) }))
+	if brigades > 0:
+		sizes.push_back(_describe_men(brigades, men))
 	if ships > 0:
 		sizes.push_back(tr(&"ARMY_SHIPS").format({ "count": ships }))
 	_status_label.text = ", ".join(sizes)
@@ -179,9 +200,11 @@ func _update_several() -> void:
 		var group: Dictionary = _groups[index]
 		_rows[index].text = tr(&"ARMY_GROUP").format({
 			"name": group[&"name"],
-			"size": _describe_size(group),
+			"count": group[&"units"].size(),
 			"location": group[&"location"],
 		})
+		_rows[index].tooltip_text = "%s\n%s" % [_rows[index].text, _describe_size(group)]
+		_update_gauges(_rows[index], group[&"organisation"], group[&"strength"])
 	_split_button.visible = false
 	_detach_button.visible = false
 	_merge_button.visible = _can_merge()
@@ -215,25 +238,46 @@ func _update_type_row(type: String, units: Array[Dictionary]) -> void:
 	for unit: Dictionary in units:
 		organisation += unit[&"organisation"]
 		strength += unit[&"strength"]
-	_type_rows[type].text = tr(&"ARMY_TYPE").format({
-		"count": units.size(),
-		"type": type,
-		"organisation": _to_percent(organisation / units.size()),
-		"strength": _to_percent(strength / units.size()),
-	})
+	_type_rows[type].text = tr(&"ARMY_TYPE").format({ "count": units.size(), "type": type })
+	_update_gauges(_type_rows[type], organisation / units.size(), strength / units.size())
 
 
 func _add_type_row(type: String) -> void:
+	var row: Control
 	if _is_listing_units:
-		var check_box := CheckBox.new()
-		check_box.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		check_box.clip_text = true
-		check_box.tooltip_text = tr(&"ARMY_TYPE_TOOLTIP")
-		_style_button(check_box)
-		_list.add_child(check_box)
-		_type_rows[type] = check_box
+		row = MilitaryParts.create_check_box("", _update_detach_button.unbind(1))
+		row.clip_text = true
+		row.tooltip_text = tr(&"ARMY_TYPE_TOOLTIP")
 	else:
-		_type_rows[type] = _add_label(_list, 14, TEXT_COLOUR)
+		row = MilitaryParts.create_label("", TEXT_COLOUR, 15)
+	row.add_theme_font_override(&"font", get_font(BOLD_WEIGHT))
+	_add_with_gauges(_list, row)
+	_type_rows[type] = row
+
+
+# Puts the row and two bars for organisation and strength next to each other
+func _add_with_gauges(parent: Control, row: Control) -> void:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override(&"separation", 6)
+	parent.add_child(line)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(row)
+	var gauges: Array[ProgressBar] = []
+	for colour: Color in [ORGANISATION_COLOUR, STRENGTH_COLOUR]:
+		var gauge: ProgressBar = MilitaryParts.create_bar(colour, Vector2(GAUGE_WIDTH, 9))
+		gauge.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		gauge.mouse_filter = Control.MOUSE_FILTER_PASS
+		line.add_child(gauge)
+		gauges.push_back(gauge)
+	row.set_meta(GAUGES_META, gauges)
+
+
+func _update_gauges(row: Control, organisation: float, strength: float) -> void:
+	var gauges: Array[ProgressBar] = row.get_meta(GAUGES_META)
+	gauges[0].value = organisation
+	gauges[0].tooltip_text = "%s: %s" % [tr(&"ARMY_ORGANISATION"), _to_percent(organisation)]
+	gauges[1].value = strength
+	gauges[1].tooltip_text = "%s: %s" % [tr(&"ARMY_STRENGTH"), _to_percent(strength)]
 
 
 func _tick_units(is_ticked: bool, rows: Array[Button]) -> void:
@@ -261,8 +305,7 @@ func _prepare_rows(items: Array[Dictionary], units_by_type: Dictionary, is_listi
 			_add_type_row(type)
 			var type_rows: Array[Button] = []
 			for unit: Dictionary in units_by_type[type]:
-				var row := CheckBox.new()
-				row.toggled.connect(_update_detach_button.unbind(1))
+				var row: CheckBox = MilitaryParts.create_check_box("", _update_detach_button.unbind(1))
 				# Indented below the type
 				var margin := MarginContainer.new()
 				margin.add_theme_constant_override(&"margin_left", 20)
@@ -274,7 +317,7 @@ func _prepare_rows(items: Array[Dictionary], units_by_type: Dictionary, is_listi
 		for type: String in units_by_type:
 			_add_type_row(type)
 		for id: int in ids:
-			var row := Button.new()
+			var row: Button = MilitaryParts.create_button("", func() -> void: pass)
 			var row_ids: Array[int] = [id]
 			row.pressed.connect(func() -> void: selection_changed.emit(row_ids))
 			_add_row(_list, row)
@@ -284,8 +327,8 @@ func _add_row(parent: Control, row: Button) -> void:
 	row.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.clip_text = true
-	_style_button(row)
-	parent.add_child(row)
+	row.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_add_with_gauges(parent, row)
 	_rows.push_back(row)
 
 
@@ -361,7 +404,12 @@ func _describe_leader(group: Dictionary) -> String:
 func _describe_size(group: Dictionary) -> String:
 	if group[&"is_navy"]:
 		return tr(&"ARMY_SHIPS").format({ "count": group[&"units"].size() })
-	return tr(&"ARMY_MEN").format({ "count": GUINode.int_to_string_commas(group[&"men"]) })
+	return _describe_men(group[&"units"].size(), group[&"men"])
+
+
+# The counters on the map show brigades, so both are here
+func _describe_men(brigades: int, men: int) -> String:
+	return tr(&"ARMY_BRIGADES").format({ "count": brigades, "men": GUINode.int_to_string_commas(men) })
 
 
 static func _to_percent(proportion: float) -> String:
@@ -378,19 +426,7 @@ func _add_label(parent: Control, font_size: int, colour: Color) -> Label:
 
 
 func _add_button(parent: Control, text: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	_style_button(button)
-	button.pressed.connect(action)
+	var button: Button = MilitaryParts.create_button(text, action)
+	button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
 	parent.add_child(button)
 	return button
-
-
-func _style_button(button: Button) -> void:
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override(&"font_size", 13)
-	if button is CheckBox:
-		for colour_name: StringName in [
-			&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color",
-		]:
-			button.add_theme_color_override(colour_name, TEXT_COLOUR)

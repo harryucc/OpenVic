@@ -1,7 +1,3 @@
-RECRUIT_ARMY_TITLE;Recruit brigades
-RECRUIT_NAVY_TITLE;Build ships
-RECRUIT_ARMY_TAB;Army
-RECRUIT_NAVY_TAB;Navy
 RECRUIT_REGIMENT_TYPE;{name}: {amount} available, {days} days of training
 RECRUIT_SHIP_TYPE;{name}: {amount} ports ready, {days} days to build
 RECRUIT_COST;Needs {goods}. That costs about {price} at today's prices.
@@ -9,9 +5,92 @@ RECRUIT_NO_TYPES;You don't have the technology for any of these yet.
 RECRUIT_NO_SOLDIERS;No soldiers are left for this type. Each brigade needs its own soldiers.
 RECRUIT_NO_PORTS;None of your provinces has a naval base which is big enough and free.
 RECRUIT_ONE;Recruit
-RECRUIT_ALL;Recruit all {amount}
 RECRUIT_BUILD;Build
 RECRUIT_CANCEL;Cancel
 RECRUIT_IN_PROGRESS;On their way: {amount}
-RECRUIT_GATHERING;{name} in {location}, buying goods: {progress}
-RECRUIT_TRAINING;{name} in {location}, ready on {date} ({progress})
+MILSCREEN_TITLE;Military
+MILSCREEN_ARMIES;Armies
+MILSCREEN_FLEETS;Fleets
+MILSCREEN_RECRUIT;Recruit brigades
+MILSCREEN_BUILD_SHIPS;Build ships
+MILSCREEN_GENERALS;Generals ({count})
+MILSCREEN_ADMIRALS;Admirals ({count})
+MILSCREEN_NO_GENERALS;You have no generals yet.
+MILSCREEN_NO_ADMIRALS;You have no admirals yet.
+MILSCREEN_NO_ARMY;No army
+MILSCREEN_NO_FLEET;No fleet
+MILSCREEN_NO_ARMIES;You have no armies.
+MILSCREEN_NO_FLEETS;You have no fleets.
+MILSCREEN_SORT_PRESTIGE;Prestige
+MILSCREEN_SORT_NAME;Name
+MILSCREEN_SORT_ASSIGNMENT;Command
+MILSCREEN_SORT_LOCATION;Location
+MILSCREEN_SORT_SIZE;Size
+MILSCREEN_SORT_STRENGTH;Strength
+MILSCREEN_LEADERSHIP;Leadership {points}, +{monthly} a month
+MILSCREEN_LEADERSHIP_TITLE;Leadership points
+MILSCREEN_LEADERSHIP_DETAILS;Officers earn them every month. A new general or admiral costs {cost}. At most enough for three can be saved.
+MILSCREEN_NEW_GENERAL;New general ({count})
+MILSCREEN_NEW_ADMIRAL;New admiral ({count})
+MILSCREEN_NEW_LEADER_TITLE;New leader
+MILSCREEN_NEW_LEADER_READY;You have enough leadership points for {count}. Each costs {cost}.
+MILSCREEN_NEW_LEADER_WAIT;Each costs {cost} leadership points. You are {missing} short, which takes about {months} months.
+MILSCREEN_NEW_LEADER_NEVER;Each costs {cost} leadership points, and you earn none. More officers would earn some.
+MILSCREEN_AUTO_CREATE;Auto-create
+MILSCREEN_AUTO_CREATE_DETAILS;Gets a new leader whenever there are fewer leaders than armies or fleets and the leadership points are enough.
+MILSCREEN_AUTO_ASSIGN;Auto-assign
+MILSCREEN_AUTO_ASSIGN_DETAILS;Gives armies and fleets without a leader a free one. The most famous leaders get the biggest armies.
+MILSCREEN_USE_LEADER;Can be assigned
+MILSCREEN_USE_LEADER_DETAILS;Without this tick the leader isn't assigned by itself. You can still pick an army or fleet yourself.
+MILSCREEN_WAR_EXHAUSTION;War exhaustion
+MILSCREEN_WAR_EXHAUSTION_DETAILS;How tired of war your people are, and the most it can reach.
+MILSCREEN_SUPPLY_CONSUMPTION;Supply consumption
+MILSCREEN_SUPPLY_CONSUMPTION_DETAILS;How many supplies your units use, compared to normal.
+MILSCREEN_ORGANISATION_REGAIN;Organisation regain
+MILSCREEN_ORGANISATION_REGAIN_DETAILS;How fast units recover their organisation, compared to normal.
+MILSCREEN_LAND_ORGANISATION;Land organisation
+MILSCREEN_LAND_ORGANISATION_DETAILS;The most organisation of your brigades, compared to normal.
+MILSCREEN_NAVAL_ORGANISATION;Naval organisation
+MILSCREEN_NAVAL_ORGANISATION_DETAILS;The most organisation of your ships, compared to normal.
+MILSCREEN_EXPERIENCE;Start experience
+MILSCREEN_EXPERIENCE_DETAILS;The experience of new brigades and of new ships.
+MILSCREEN_RECRUIT_TIME;Recruit time
+MILSCREEN_RECRUIT_TIME_DETAILS;How long training and building ships takes, compared to normal.
+MILSCREEN_COMBAT_WIDTH;Combat width
+MILSCREEN_COMBAT_WIDTH_DETAILS;How many brigades of each side can fight next to each other.
+MILSCREEN_DIG_IN_CAP;Dig-in limit
+MILSCREEN_DIG_IN_CAP_DETAILS;How well armies which stand still can dig in. It helps them to defend.
+MILSCREEN_TACTICS;Military tactics
+MILSCREEN_TACTICS_DETAILS;Higher tactics mean fewer losses in battle.
+MILSCREEN_MOBILISE;Mobilise
+MILSCREEN_DEMOBILISE;Demobilise
+MILSCREEN_MOBILISE_DETAILS;Calling up civilians isn't in the game yet, so this doesn't raise brigades.
+MILSCREEN_MOBILISATION_SIZE;Brigades to mobilise: {count}
+MILSCREEN_MOBILISATION_IMPACT;Impact on production: {impact}
+MILSCREEN_FIGHTING;Fighting
+MILSCREEN_MOVING;Moving
+MILSCREEN_DUG_IN;Dug in
+MILSCREEN_GROUP_LEADER;Leader: {name}
+MILSCREEN_GROUP_NO_LEADER;none
+MILSCREEN_GROUP_MEN;{men} of {max} men
+MILSCREEN_GROUP_STATUS;Organisation {organisation}, strength {strength}
+MILSCREEN_GROUP_CLICK;Click to see it on the map.
+MILSCREEN_DISARMED;You are disarmed by a peace treaty and can't raise any units.
+MILSCREEN_DAYS;Takes {days} days.
+MILSCREEN_ALL;All {amount}
+MILSCREEN_SOLDIERS;{culture} soldiers: {size}, brigades {brigades} of {max}
+MILSCREEN_READY_ON;Ready on {date}
+MILSCREEN_BUYING_GOODS;Buying goods
+MILSCREEN_STAT_ATTACK;Attack
+MILSCREEN_STAT_DEFENCE;Defence
+MILSCREEN_STAT_SUPPORT;Support
+MILSCREEN_STAT_DISCIPLINE;Discipline
+MILSCREEN_STAT_MANEUVER;Manoeuvre
+MILSCREEN_STAT_SPEED;Speed
+MILSCREEN_STAT_SUPPLIES;Supplies
+MILSCREEN_STAT_HULL;Hull
+MILSCREEN_STAT_GUNS;Guns
+MILSCREEN_STAT_RANGE;Range
+MILSCREEN_STAT_EVASION;Evasion
+MILSCREEN_STAT_TORPEDOES;Torpedoes
+MILSCREEN_STAT_PORT_LEVEL;Naval base level
