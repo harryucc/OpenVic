@@ -13,6 +13,14 @@
 			<description>
 			</description>
 		</method>
+		<method name="generate_river_mesh" qualifiers="const">
+			<return type="ArrayMesh" />
+			<param index="0" name="corner" type="Vector2" />
+			<param index="1" name="size" type="Vector2" />
+			<description>
+				Returns a mesh of all rivers for a map of the given [param size], whose lowest coordinates are [param corner]. It has no width by itself, the river shader adds it.
+			</description>
+		</method>
 		<method name="get_bookmark_info" qualifiers="const">
 			<return type="Dictionary[]" />
 			<description>
@@ -152,12 +160,6 @@
 			<return type="Texture2DArray" />
 			<description>
 				Return a [Texture2DArray] containing all the textures that the province shape image was split into.
-			</description>
-		</method>
-		<method name="get_terrain_texture" qualifiers="const">
-			<return type="Texture2DArray" />
-			<description>
-				Return a [Texture2DArray] containing all terrain textures, both the solid blue generated water texture and the loaded land terrain textures.
 			</description>
 		</method>
 		<method name="is_bookmark_loaded" qualifiers="const">
